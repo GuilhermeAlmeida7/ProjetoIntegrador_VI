@@ -1,27 +1,26 @@
-# Documentação do projeto
+# Documentação — Padrões e Arquitetura de Software
 
-Detecção de fraudes em cartão de crédito com detecção de anomalias. Projeto Integrador VI, PUC-Campinas.
+Esta pasta é a camada desta disciplina sobre o Projeto Integrador VI (detecção de fraude).
+Mostra, apontando sempre para o código, as decisões de arquitetura, os princípios SOLID, as
+práticas de Clean Code e os padrões GoF aplicados no projeto.
 
-O [README da raiz](../README.md) explica como instalar e rodar. Esta pasta explica **o que foi feito e por quê**.
+> **Regra de ouro:** cada afirmação aqui aponta para o trecho de código que a prova.
 
-## Por onde começar
-
-| Se você quer... | Leia |
+| Documento | Conteúdo |
 | --- | --- |
-| Entender o projeto em 5 minutos | [01 · Visão geral](01-visao-geral.md) |
-| Saber de onde vêm os dados e como foram tratados | [02 · Dados e preparação](02-dados-e-preparacao.md) |
-| Entender cada métrica e por que a acurácia não serve | [03 · Métricas](03-metricas.md) |
-| Ver como os modelos foram comparados e escolhidos | [04 · Modelos e experimentos](04-modelos-e-experimentos.md) |
-| Ver o resultado oficial e a análise do limite | [05 · Avaliação final](05-avaliacao-final.md) |
-| Entender as decisões técnicas e as alternativas descartadas | [06 · Decisões técnicas](06-decisoes-tecnicas.md) |
-| Mexer na tela, na API ou no código do modelo | [07 · Aplicação web](07-aplicacao-web.md) |
-| Saber o que o projeto não resolve | [08 · Limitações e próximos passos](08-limitacoes-e-proximos-passos.md) |
-| Consultar um termo | [09 · Glossário](09-glossario.md) |
+| [1. Contexto](1-contexto.md) | Problema, público, escopo e o que mudou nesta disciplina |
+| [2. Qualidade](2-qualidade.md) | Três atributos (ISO/IEC 25010) e o trade-off assumido |
+| [3. Arquitetura](3-arquitetura.md) | Monolito modular, Ports and Adapters, C4 e sequência |
+| [4. SOLID](4-solid.md) | Os cinco princípios no código |
+| [5. Clean Code](5-clean-code.md) | Práticas, linter (ruff) e testes |
+| [6. GoF](6-gof.md) | Adapter, Strategy e Facade |
+| [7. Transversal](7-transversal.md) | Observabilidade (livro, 18.5) |
+| [8. Conclusão](8-conclusao.md) | Balanço e referências |
+| [ADRs](../adrs/) | Decisões de arquitetura (0001 a 0007) |
+| [Diagramas](../diagrams/) | Fontes Mermaid (C4, sequência, classes) |
 
-## O projeto em uma frase
+A documentação original do projeto (modelo, métricas, experimentos de ML) está em
+[`docs/projeto/`](projeto/README.md) e é referenciada quando o detalhe importa.
 
-Um **Local Outlier Factor (LOF)** treinado só com transações normais, usando 5 colunas escolhidas por informação mútua, pega **73 de 95 fraudes (77%)** num conjunto que nunca viu, com **AUPRC de 0,665**, e roda numa tela web em Django que simula transações chegando em tempo real.
-
-## De onde vêm os números
-
-Todos os números desta documentação saem do notebook [03_analise_completa.ipynb](../notebooks/03_analise_completa.ipynb) e das tabelas que ele grava em [resultados/](../resultados/). Como tudo usa `random_state=42`, rodar o notebook de novo reproduz os mesmos valores.
+Referência de arquitetura: ABREU, Douglas Henrique Siqueira. *Estilos Arquiteturais de
+Software: guia de consulta*. 2026.

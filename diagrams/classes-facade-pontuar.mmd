@@ -1,0 +1,19 @@
+classDiagram
+  class Fachada {
+    <<module ml/pontuar>>
+    +detector() DetectorDeFraude
+    +politica_padrao() PoliticaDeDecisao
+    +pontuar_transacoes(transacoes, politica) DataFrame
+    +limite_decisao() float
+    +carregar_demo() DataFrame
+  }
+  class DetectorDeFraude { <<interface>> }
+  class PoliticaDeDecisao { <<interface>> }
+  class Pacote {
+    <<module ml/pacote>>
+    +carregar_pacote() dict
+  }
+  Fachada --> DetectorDeFraude
+  Fachada --> PoliticaDeDecisao
+  Fachada --> Pacote
+  note for Fachada "Esconde a montagem do detector e da política.\nO monitor chama só a fachada."

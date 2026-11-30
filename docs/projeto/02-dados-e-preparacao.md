@@ -1,6 +1,6 @@
 # 02 · Dados e preparação
 
-Corresponde às seções 3 a 8 do notebook [03_analise_completa.ipynb](../notebooks/03_analise_completa.ipynb).
+Corresponde às seções 3 a 8 do notebook [03_analise_completa.ipynb](../../notebooks/03_analise_completa.ipynb).
 
 ## A base
 

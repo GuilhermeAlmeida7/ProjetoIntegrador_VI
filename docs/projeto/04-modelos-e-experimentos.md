@@ -1,6 +1,6 @@
 # 04 · Modelos e experimentos
 
-Corresponde à seção 9 do notebook [03_analise_completa.ipynb](../notebooks/03_analise_completa.ipynb).
+Corresponde à seção 9 do notebook [03_analise_completa.ipynb](../../notebooks/03_analise_completa.ipynb).
 
 ## Os dois modelos
 

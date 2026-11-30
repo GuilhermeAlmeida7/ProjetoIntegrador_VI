@@ -1,0 +1,20 @@
+flowchart LR
+  subgraph monitor["monitor (adaptador de entrada)"]
+    views["views.py e urls.py"]
+  end
+  subgraph ml["ml (domínio e composição)"]
+    fachada["pontuar.py (fachada e raiz de composição)"]
+    porta["DetectorDeFraude (porta)"]
+    politica["PoliticaDeDecisao (porta Strategy)"]
+    adaptador["DetectorSklearn (adaptador)"]
+    pacote["pacote.py (acesso ao joblib)"]
+  end
+  arquivo["modelo_fraude.joblib"]
+
+  views -->|chamada| fachada
+  fachada -->|chamada| porta
+  fachada -->|chamada| politica
+  adaptador -. implementa .-> porta
+  fachada -->|compõe| adaptador
+  adaptador -->|chamada| pacote
+  pacote -->|arquivo| arquivo

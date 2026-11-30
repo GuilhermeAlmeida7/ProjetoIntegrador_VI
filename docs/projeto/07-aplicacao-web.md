@@ -1,6 +1,6 @@
 # 07 · Aplicação web
 
-Como a tela funciona por dentro. Para rodar, veja o [README da raiz](../README.md#3-rodar-a-tela). Para o roteiro da apresentação, veja [monitor/LEIA-ME.md](../monitor/LEIA-ME.md).
+Como a tela funciona por dentro. Para rodar, veja o [README da raiz](../../README.md#3-rodar-a-tela). Para o roteiro da apresentação, veja [monitor/LEIA-ME.md](../../monitor/LEIA-ME.md).
 
 ## Arquitetura
 

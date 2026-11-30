@@ -6,7 +6,7 @@ Modelo de detecção de anomalias (LOF e Isolation Forest) treinado no dataset C
 
 Este guia mostra como rodar tudo do zero: o ambiente, os notebooks e a tela.
 
-A explicação do projeto (dados, métricas, modelos, resultados e decisões técnicas) está em [docs/](docs/README.md).
+A explicação do projeto (dados, métricas, modelos, resultados e decisões técnicas) está em [docs/projeto/](docs/projeto/README.md). A documentação da disciplina está em [docs/](docs/README.md).
 
 ---
 
