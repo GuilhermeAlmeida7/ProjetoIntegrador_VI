@@ -1,0 +1,36 @@
+[project]
+name = "deteccao-fraude"
+version = "0.1.0"
+description = "Detecção de fraude em cartão de crédito com detecção de anomalias"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# Notebooks e o script exportado da EDA são exploratórios: não entram no lint do app.
+extend-exclude = ["notebooks", "ml/eda.py"]
+
+[tool.ruff.lint]
+select = [
+  "E",   # pycodestyle (erros)
+  "F",   # pyflakes
+  "I",   # isort (ordem de imports)
+  "B",   # flake8-bugbear
+  "UP",  # pyupgrade
+  "SIM", # flake8-simplify
+  "C90", # mccabe (complexidade)
+  "RUF",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.per-file-ignores]
+# Django gera settings com linhas longas e nomes fixos.
+"projetointegrador_vi/settings.py" = ["E501"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "projetointegrador_vi.settings"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+filterwarnings = ["ignore::UserWarning"]
