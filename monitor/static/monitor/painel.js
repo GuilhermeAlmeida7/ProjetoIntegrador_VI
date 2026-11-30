@@ -4,6 +4,8 @@
 
   const config = JSON.parse(document.getElementById("config").textContent);
   const $ = (id) => document.getElementById(id);
+  // Lê uma cor do tema atual (variáveis CSS em :root), para canvas e Chart.js.
+  const cor = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
 
   const MAX_PONTOS_RADAR = 60;
 
@@ -56,6 +58,7 @@
     $("ticker-corte").textContent = fmtScore(valor);
     if ($("sim-corte")) $("sim-corte").textContent = fmtScore(valor);
     if ($("kpi-corte-val")) $("kpi-corte-val").textContent = fmtScore(valor);
+    if ($("btn-limite-padrao")) $("btn-limite-padrao").disabled = valor === config.limite;
     atualizarTudo();
   }
 
@@ -68,6 +71,14 @@
     ctrlRange.step = (logMax - logMin) / 300;
     ctrlRange.value = Math.log10(config.limite);
     ctrlRange.addEventListener("input", () => definirLimite(Math.pow(10, Number(ctrlRange.value))));
+  }
+
+  const btnLimitePadrao = $("btn-limite-padrao");
+  if (btnLimitePadrao) {
+    btnLimitePadrao.addEventListener("click", () => {
+      if (ctrlRange) ctrlRange.value = Math.log10(config.limite);
+      definirLimite(config.limite);
+    });
   }
 
   // ---------------------------------------------------------------- Ticker Tape & KPIs
@@ -111,7 +122,7 @@
     const hist = [...estado.historico].reverse();
     
     if (!hist.length) {
-      corpo.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#64748B;">Aguardando simulação...</td></tr>';
+      corpo.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--texto-mutado);">Aguardando simulação...</td></tr>';
       return;
     }
 
@@ -141,7 +152,7 @@
 
     ctx.clearRect(0, 0, w, h);
 
-    ctx.strokeStyle = "#152033";
+    ctx.strokeStyle = cor("--cartao-borda");
     ctx.lineWidth = 1;
     [0.3, 0.6, 0.85, 1.0].forEach((fator) => {
       ctx.beginPath();
@@ -150,7 +161,7 @@
     });
 
     const raioLimite = raioMax * 0.7;
-    ctx.strokeStyle = "#0284C7";
+    ctx.strokeStyle = cor("--azul-forte");
     ctx.setLineDash([4, 4]);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -158,11 +169,11 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = "#38BDF8";
+    ctx.fillStyle = cor("--ciano");
     ctx.font = "10px ui-monospace, monospace";
     ctx.fillText(`limite ${fmtScore(estado.limite)}`, cx + 10, cy - raioLimite - 4);
 
-    ctx.fillStyle = "#38BDF8";
+    ctx.fillStyle = cor("--ciano");
     ctx.beginPath();
     ctx.arc(cx, cy, 3, 0, 2 * Math.PI);
     ctx.fill();
@@ -180,16 +191,16 @@
 
       ctx.beginPath();
       if (fraude) {
-        ctx.fillStyle = "#F43F5E";
+        ctx.fillStyle = cor("--rosa-fraude");
         ctx.arc(px, py, 5, 0, 2 * Math.PI);
-        ctx.shadowColor = "#F43F5E";
+        ctx.shadowColor = cor("--rosa-fraude");
         ctx.shadowBlur = 8;
       } else if (suspeita) {
-        ctx.fillStyle = "#F59E0B";
+        ctx.fillStyle = cor("--amarelo-alerta");
         ctx.arc(px, py, 4, 0, 2 * Math.PI);
         ctx.shadowBlur = 0;
       } else {
-        ctx.fillStyle = "#38BDF8";
+        ctx.fillStyle = cor("--ciano");
         ctx.arc(px, py, 2.5, 0, 2 * Math.PI);
         ctx.shadowBlur = 0;
       }
@@ -316,19 +327,32 @@
 
   // ---------------------------------------------------------------- Renderização e Lightbox de Gráficos Nativos
   let instanciasCharts = {};
+  let graficosAtivos = [];
   let chartModalInstancia = null;
+  let chartModalId = null;
 
-  function inicializarGraficosNativos() {
+  // (Re)cria todos os gráficos com as cores do tema atual.
+  function criarGraficos() {
+    graficosAtivos.forEach((g) => g.destroy());
+    graficosAtivos = [];
+    instanciasCharts = {};
+    const registrar = (alvo, cfg) => graficosAtivos.push(new Chart(alvo, cfg));
+
+    const c = {
+      eixo: cor("--texto-suave"), grade: cor("--cartao-borda"), tooltipFundo: cor("--topo-fundo"),
+      tooltipTitulo: cor("--texto-forte"), ciano: cor("--ciano"), roxo: cor("--roxo-accent"),
+      rosa: cor("--rosa-fraude"), neutro: cor("--texto-mutado"), apagado: cor("--trilho"),
+    };
     const optionsDefaults = {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { labels: { color: "#8A99AD", font: { family: "sans-serif", size: 11 } } },
-        tooltip: { backgroundColor: "#090E17", titleColor: "#FFF", bodyColor: "#8A99AD", borderColor: "#152033", borderWidth: 1 }
+        legend: { labels: { color: c.eixo, font: { family: "sans-serif", size: 11 } } },
+        tooltip: { backgroundColor: c.tooltipFundo, titleColor: c.tooltipTitulo, bodyColor: c.eixo, borderColor: c.grade, borderWidth: 1 }
       },
       scales: {
-        x: { ticks: { color: "#8A99AD", font: { size: 10 } }, grid: { color: "#152033" } },
-        y: { ticks: { color: "#8A99AD", font: { size: 10 } }, grid: { color: "#152033" } }
+        x: { ticks: { color: c.eixo, font: { size: 10 } }, grid: { color: c.grade } },
+        y: { ticks: { color: c.eixo, font: { size: 10 } }, grid: { color: c.grade } }
       }
     };
 
@@ -338,14 +362,14 @@
         data: {
           labels: [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0],
           datasets: [
-            { label: "LOF (ROC AUC 0,930)", data: [0, 0.82, 0.88, 0.92, 0.95, 0.97, 1.0], borderColor: "#38BDF8", borderWidth: 2, tension: 0.3 },
-            { label: "Isolation Forest (0,937)", data: [0, 0.79, 0.85, 0.91, 0.94, 0.96, 1.0], borderColor: "#A855F7", borderWidth: 2, borderDash: [4, 4], tension: 0.3 },
-            { label: "Aleatório", data: [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0], borderColor: "#475569", borderWidth: 1, borderDash: [2, 2] }
+            { label: "LOF (ROC AUC 0,930)", data: [0, 0.82, 0.88, 0.92, 0.95, 0.97, 1.0], borderColor: c.ciano, borderWidth: 2, tension: 0.3 },
+            { label: "Isolation Forest (0,937)", data: [0, 0.79, 0.85, 0.91, 0.94, 0.96, 1.0], borderColor: c.roxo, borderWidth: 2, borderDash: [4, 4], tension: 0.3 },
+            { label: "Aleatório", data: [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0], borderColor: c.neutro, borderWidth: 1, borderDash: [2, 2] }
           ]
         },
         options: optionsDefaults
       };
-      new Chart($("chart-roc"), instanciasCharts["chart-roc"]);
+      registrar($("chart-roc"), instanciasCharts["chart-roc"]);
     }
 
     if ($("chart-pr")) {
@@ -354,13 +378,13 @@
         data: {
           labels: [0, 0.2, 0.4, 0.6, 0.76, 0.8, 1.0],
           datasets: [
-            { label: "LOF (AUPRC 0,665)", data: [1.0, 0.76, 0.74, 0.77, 0.76, 0.05, 0.02], borderColor: "#38BDF8", borderWidth: 2.5, tension: 0.2 },
-            { label: "Isolation Forest (0,519)", data: [1.0, 0.62, 0.58, 0.55, 0.50, 0.03, 0.01], borderColor: "#A855F7", borderWidth: 2, borderDash: [4, 4], tension: 0.2 }
+            { label: "LOF (AUPRC 0,665)", data: [1.0, 0.76, 0.74, 0.77, 0.76, 0.05, 0.02], borderColor: c.ciano, borderWidth: 2.5, tension: 0.2 },
+            { label: "Isolation Forest (0,519)", data: [1.0, 0.62, 0.58, 0.55, 0.50, 0.03, 0.01], borderColor: c.roxo, borderWidth: 2, borderDash: [4, 4], tension: 0.2 }
           ]
         },
         options: optionsDefaults
       };
-      new Chart($("chart-pr"), instanciasCharts["chart-pr"]);
+      registrar($("chart-pr"), instanciasCharts["chart-pr"]);
     }
 
     if ($("chart-subconjuntos")) {
@@ -369,13 +393,13 @@
         data: {
           labels: ["Sem seleção", "MI-5", "MI-10", "MI-15", "MI-20", "Corr-10", "Corr-15"],
           datasets: [
-            { label: "Isolation Forest", data: [0.165, 0.678, 0.675, 0.448, 0.336, 0.699, 0.429], backgroundColor: "#A855F7" },
-            { label: "LOF", data: [0.642, 0.744, 0.754, 0.702, 0.708, 0.718, 0.724], backgroundColor: "#38BDF8" }
+            { label: "Isolation Forest", data: [0.165, 0.678, 0.675, 0.448, 0.336, 0.699, 0.429], backgroundColor: c.roxo },
+            { label: "LOF", data: [0.642, 0.744, 0.754, 0.702, 0.708, 0.718, 0.724], backgroundColor: c.ciano }
           ]
         },
         options: { ...optionsDefaults, indexAxis: "y" }
       };
-      new Chart($("chart-subconjuntos"), instanciasCharts["chart-subconjuntos"]);
+      registrar($("chart-subconjuntos"), instanciasCharts["chart-subconjuntos"]);
     }
 
     if ($("chart-recall-fatia")) {
@@ -384,13 +408,13 @@
         data: {
           labels: ["0,1%", "0,17%", "0,25%", "0,5%", "1%", "2%"],
           datasets: [
-            { label: "LOF", data: [0.51, 0.77, 0.78, 0.79, 0.79, 0.81], borderColor: "#38BDF8", borderWidth: 2.5 },
-            { label: "Isolation Forest", data: [0.48, 0.75, 0.76, 0.77, 0.78, 0.80], borderColor: "#A855F7", borderWidth: 2, borderDash: [4, 4] }
+            { label: "LOF", data: [0.51, 0.77, 0.78, 0.79, 0.79, 0.81], borderColor: c.ciano, borderWidth: 2.5 },
+            { label: "Isolation Forest", data: [0.48, 0.75, 0.76, 0.77, 0.78, 0.80], borderColor: c.roxo, borderWidth: 2, borderDash: [4, 4] }
           ]
         },
         options: optionsDefaults
       };
-      new Chart($("chart-recall-fatia"), instanciasCharts["chart-recall-fatia"]);
+      registrar($("chart-recall-fatia"), instanciasCharts["chart-recall-fatia"]);
     }
 
     if ($("chart-precision-fatia")) {
@@ -399,26 +423,26 @@
         data: {
           labels: ["0,1%", "0,17%", "0,25%", "0,5%", "1%", "2%"],
           datasets: [
-            { label: "LOF", data: [0.84, 0.77, 0.56, 0.31, 0.16, 0.08], borderColor: "#38BDF8", borderWidth: 2.5 },
-            { label: "Isolation Forest", data: [0.80, 0.66, 0.52, 0.28, 0.14, 0.07], borderColor: "#A855F7", borderWidth: 2, borderDash: [4, 4] }
+            { label: "LOF", data: [0.84, 0.77, 0.56, 0.31, 0.16, 0.08], borderColor: c.ciano, borderWidth: 2.5 },
+            { label: "Isolation Forest", data: [0.80, 0.66, 0.52, 0.28, 0.14, 0.07], borderColor: c.roxo, borderWidth: 2, borderDash: [4, 4] }
           ]
         },
         options: optionsDefaults
       };
-      new Chart($("chart-precision-fatia"), instanciasCharts["chart-precision-fatia"]);
+      registrar($("chart-precision-fatia"), instanciasCharts["chart-precision-fatia"]);
     }
 
     if ($("chart-info-mutua")) {
       const cols = ["V17", "V14", "V10", "V12", "V11", "V16", "V3", "V4", "V9", "V18", "V7", "V2", "V21", "V27", "V6", "V5", "V1", "V28", "V8", "V19"];
       const vals = [0.0082, 0.0079, 0.0075, 0.0071, 0.0068, 0.0065, 0.0061, 0.0058, 0.0054, 0.0051, 0.0048, 0.0042, 0.0039, 0.0035, 0.0031, 0.0028, 0.0024, 0.0019, 0.0015, 0.0012];
-      const bgColors = cols.map((_, i) => i < 10 ? "#38BDF8" : "#1E293B");
+      const bgColors = cols.map((_, i) => i < 10 ? c.ciano : c.apagado);
 
       instanciasCharts["chart-info-mutua"] = {
         type: "bar",
         data: { labels: cols, datasets: [{ label: "Informação Mútua", data: vals, backgroundColor: bgColors }] },
         options: optionsDefaults
       };
-      new Chart($("chart-info-mutua"), instanciasCharts["chart-info-mutua"]);
+      registrar($("chart-info-mutua"), instanciasCharts["chart-info-mutua"]);
     }
 
     if ($("chart-volume-hora")) {
@@ -426,11 +450,11 @@
         type: "bar",
         data: {
           labels: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22],
-          datasets: [{ label: "Transações", data: [7500, 3100, 3200, 7100, 15400, 16500, 14800, 15500, 15800, 15200, 14800, 8200], backgroundColor: "#A855F7" }]
+          datasets: [{ label: "Transações", data: [7500, 3100, 3200, 7100, 15400, 16500, 14800, 15500, 15800, 15200, 14800, 8200], backgroundColor: c.roxo }]
         },
         options: optionsDefaults
       };
-      new Chart($("chart-volume-hora"), instanciasCharts["chart-volume-hora"]);
+      registrar($("chart-volume-hora"), instanciasCharts["chart-volume-hora"]);
     }
 
     if ($("chart-taxa-hora")) {
@@ -438,13 +462,28 @@
         type: "bar",
         data: {
           labels: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22],
-          datasets: [{ label: "% de Fraude", data: [0.15, 1.45, 1.02, 0.12, 0.31, 0.08, 0.30, 0.11, 0.12, 0.14, 0.11, 0.12], backgroundColor: [0.15, 1.45, 1.02].map(v => v > 0.8 ? "#F43F5E" : "#38BDF8") }]
+          datasets: [{ label: "% de Fraude", data: [0.15, 1.45, 1.02, 0.12, 0.31, 0.08, 0.30, 0.11, 0.12, 0.14, 0.11, 0.12], backgroundColor: [0.15, 1.45, 1.02].map(v => v > 0.8 ? c.rosa : c.ciano) }]
         },
         options: optionsDefaults
       };
-      new Chart($("chart-taxa-hora"), instanciasCharts["chart-taxa-hora"]);
+      registrar($("chart-taxa-hora"), instanciasCharts["chart-taxa-hora"]);
     }
 
+  }
+
+  function abrirGraficoNoModal(chartId) {
+    if (chartModalInstancia) chartModalInstancia.destroy();
+    chartModalInstancia = null;
+    chartModalId = chartId;
+    const configOriginal = instanciasCharts[chartId];
+    if (configOriginal) {
+      const cfgCopia = JSON.parse(JSON.stringify(configOriginal));
+      cfgCopia.options.maintainAspectRatio = false;
+      chartModalInstancia = new Chart($("modal-canvas"), cfgCopia);
+    }
+  }
+
+  function configurarModal() {
     // Configurar Cliques para Abrir no Modal
     document.querySelectorAll(".grafico-clicavel").forEach((card) => {
       card.addEventListener("click", () => {
@@ -455,17 +494,7 @@
 
         $("modal-titulo").textContent = titulo;
         $("modal-grafico").hidden = false;
-
-        if (chartModalInstancia) {
-          chartModalInstancia.destroy();
-        }
-
-        const configOriginal = instanciasCharts[chartId];
-        if (configOriginal) {
-          const cfgCopia = JSON.parse(JSON.stringify(configOriginal));
-          cfgCopia.options.maintainAspectRatio = false;
-          chartModalInstancia = new Chart($("modal-canvas"), cfgCopia);
-        }
+        abrirGraficoNoModal(chartId);
       });
     });
 
@@ -475,6 +504,7 @@
         chartModalInstancia.destroy();
         chartModalInstancia = null;
       }
+      chartModalId = null;
     });
 
     $("modal-grafico").addEventListener("click", (e) => {
@@ -486,6 +516,14 @@
 
   window.addEventListener("resize", desenharRadar);
   renderizarGridsFraudes();
-  inicializarGraficosNativos();
+  criarGraficos();
+  configurarModal();
   definirLimite(config.limite);
+
+  // Troca de tema: redesenha radar e gráficos com as novas cores.
+  document.addEventListener("vigia:tema", () => {
+    criarGraficos();
+    if (chartModalId) abrirGraficoNoModal(chartModalId);
+    desenharRadar();
+  });
 })();

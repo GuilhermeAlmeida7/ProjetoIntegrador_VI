@@ -4,13 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VigIA — Central de Auditoria & Resultados</title>
-  <link rel="stylesheet" href="{% static 'monitor/painel.css' %}?v=8">
+  <link rel="stylesheet" href="{% static 'monitor/painel.css' %}?v=10">
+  <script>
+    /* Aplica o tema salvo antes da pintura, para não piscar o tema escuro. */
+    try { if (localStorage.getItem("vigia-tema") === "claro") document.documentElement.dataset.tema = "claro"; } catch (e) {}
+  </script>
 </head>
 <body>
 <header class="topo">
   <div class="topo-conteudo">
     <div class="marca">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--ciano);" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"></path><path d="M9 12l2 2 4-4"></path>
       </svg>
       <div>
@@ -18,6 +22,7 @@
         <p class="marca-sub">Credit Card Fraud Detection · Modelo {{ nome_modelo }} ({{ colunas|length }} colunas PCA)</p>
       </div>
     </div>
+    <div class="topo-acoes">
     {% if not erro %}
     <nav class="abas" role="tablist">
       <button class="aba-botao" role="tab" aria-selected="true" data-aba="aba-ao-vivo">Ao Vivo</button>
@@ -25,6 +30,11 @@
       <button class="aba-botao" role="tab" aria-selected="false" data-aba="aba-resultados">Resultados do Modelo</button>
     </nav>
     {% endif %}
+    <button id="btn-tema" type="button" class="botao botao-tema" aria-label="Alternar para o tema claro" title="Alternar para o tema claro">
+      <svg class="icone-lua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+      <svg class="icone-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+    </button>
+    </div>
   </div>
 </header>
 
@@ -66,7 +76,7 @@
               <tr><th>ID</th><th class="num">Valor</th><th class="num">Score</th></tr>
             </thead>
             <tbody id="feed-tape">
-              <tr><td colspan="3" style="text-align:center; color:#64748B;">Aguardando simulação...</td></tr>
+              <tr><td colspan="3" style="text-align:center; color:var(--texto-mutado);">Aguardando simulação...</td></tr>
             </tbody>
           </table>
         </div>
@@ -121,7 +131,10 @@
         </div>
 
         <div class="kpi-box">
-          <span class="kpi-box-rotulo">LIMITE DE DECISÃO · <span id="kpi-corte-val">0.00</span></span>
+          <div class="limite-cabecalho">
+            <span class="kpi-box-rotulo">LIMITE DE DECISÃO · <span id="kpi-corte-val">0.00</span></span>
+            <button id="btn-limite-padrao" type="button" class="botao botao-mini" title="Volta ao limite padrão do modelo" disabled>Restaurar padrão</button>
+          </div>
           <input id="limite-range" type="range" style="margin-top:6px;">
           <div class="grupo-botoes" style="margin-top:8px;">
             <button id="btn-rodar" class="botao botao-principal" style="width:100%;">Iniciar Simulação</button>
@@ -158,8 +171,8 @@
               <span class="cartao-sub">SCORE DE ANOMALIA</span>
               <div id="sim-score-num" class="score-numero normal">—</div>
             </div>
-            <div style="text-align:right; font-family:var(--fonte-mono); font-size:11px; color:#8A99AD;">
-              corte: <strong id="sim-corte" style="color:#FFF;">—</strong>
+            <div style="text-align:right; font-family:var(--fonte-mono); font-size:11px; color:var(--texto-suave);">
+              corte: <strong id="sim-corte" style="color:var(--texto-forte);">—</strong>
             </div>
           </div>
         </div>
@@ -382,10 +395,31 @@
   </div>
 </div>
 
+<script>
+  /* Alterna entre tema escuro e claro; o painel escuta "vigia:tema" para redesenhar os gráficos. */
+  (function () {
+    const raiz = document.documentElement;
+    const botao = document.getElementById("btn-tema");
+    function sincronizarBotao() {
+      const rotulo = raiz.dataset.tema === "claro" ? "Alternar para o tema escuro" : "Alternar para o tema claro";
+      botao.setAttribute("aria-label", rotulo);
+      botao.title = rotulo;
+    }
+    sincronizarBotao();
+    botao.addEventListener("click", () => {
+      const tema = raiz.dataset.tema === "claro" ? "escuro" : "claro";
+      if (tema === "claro") raiz.dataset.tema = "claro"; else delete raiz.dataset.tema;
+      try { localStorage.setItem("vigia-tema", tema); } catch (e) {}
+      sincronizarBotao();
+      document.dispatchEvent(new CustomEvent("vigia:tema", { detail: { tema } }));
+    });
+  })();
+</script>
+
 {% if not erro %}
 {{ config|json_script:"config" }}
 <script src="{% static 'monitor/chart.umd.js' %}"></script>
-<script src="{% static 'monitor/painel.js' %}?v=8"></script>
+<script src="{% static 'monitor/painel.js' %}?v=10"></script>
 {% endif %}
 </body>
 </html>
