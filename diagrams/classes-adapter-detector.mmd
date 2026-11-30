@@ -1,0 +1,21 @@
+classDiagram
+  class DetectorDeFraude {
+    <<interface>>
+    +nome: str
+    +pontuar(transacoes) Series
+    +limite: float
+  }
+  class DetectorSklearn {
+    -pacote: dict
+    +pontuar(transacoes) Series
+    +limite: float
+    -_preparar(transacoes) DataFrame
+  }
+  class EstimadorSklearn {
+    <<biblioteca externa>>
+    +score_samples(X)
+    +offset_
+  }
+  DetectorDeFraude <|.. DetectorSklearn
+  DetectorSklearn --> EstimadorSklearn : adapta
+  Fachada --> DetectorDeFraude : usa
