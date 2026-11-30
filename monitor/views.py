@@ -5,9 +5,12 @@
 - api_amostra: sorteia uma transação (fraude ou normal) para a aba de teste.
 - api_pontuar: pontua uma transação enviada pela tela (usada pelos controles).
 - grafico: entrega as imagens geradas pelo notebook em resultados/.
+- saude: health check para observabilidade (18.5).
 """
+
 import csv
 import json
+import logging
 import math
 import random
 import time
@@ -21,12 +24,14 @@ from django.views.decorators.http import require_GET, require_POST
 
 from ml import pontuar as pt
 
+logger = logging.getLogger("monitor")
+
 PASTA_RESULTADOS = pt.RAIZ / "resultados"
 
 GRAFICOS = {
     "curvas_finais.png": "Curvas ROC e precision-recall no conjunto de apresentação",
     "matrizes_confusao.png": "Matrizes de confusão dos dois modelos no conjunto de apresentação",
-    "comparacao_validacao.png": "Melhor AUPRC de cada modelo por subconjunto de colunas (validação)",
+    "comparacao_validacao.png": "Melhor AUPRC de cada modelo por subconjunto de colunas",
     "analise_limite.png": "Fraudes pegas e precisão conforme a fatia de transações revisadas",
     "ranking_info_mutua.png": "Informação mútua de cada coluna com a fraude (treino)",
     "fraude_por_hora.png": "Volume de transações e taxa de fraude por hora do dia",
@@ -56,14 +61,16 @@ def _ler_metricas(nome_escolhido):
         linhas = list(csv.DictReader(arquivo))
     modelos = []
     for linha in linhas:
-        modelos.append({
-            "nome": linha["modelo"],
-            "escolhido": linha["modelo"] == nome_escolhido,
-            "valores": [_numero(linha[chave]) for chave, _ in METRICAS],
-            "fraudes_pegas": linha.get("fraudes pegas", ""),
-            "falsos_alarmes": linha.get("falsos alarmes", ""),
-            "valor_pego": _numero(linha.get("% do valor fraudado pego", 0), 1) + "%",
-        })
+        modelos.append(
+            {
+                "nome": linha["modelo"],
+                "escolhido": linha["modelo"] == nome_escolhido,
+                "valores": [_numero(linha[chave]) for chave, _ in METRICAS],
+                "fraudes_pegas": linha.get("fraudes pegas", ""),
+                "falsos_alarmes": linha.get("falsos alarmes", ""),
+                "valor_pego": _numero(linha.get("% do valor fraudado pego", 0), 1) + "%",
+            }
+        )
     return {"cabecalho": [rotulo for _, rotulo in METRICAS], "modelos": modelos}
 
 
@@ -92,7 +99,7 @@ def painel(request):
         "limite": pt.limite_decisao(),
         "scoreMin": score_min,
         "scoreMax": score_max,
-        "totalDemo": int(len(demo)),
+        "totalDemo": len(demo),
         "fraudesDemo": int(demo["Class"].sum()),
         "csrf": get_token(request),
         "urls": {
@@ -107,8 +114,11 @@ def painel(request):
         "colunas": pacote["colunas"],
         "config": config,
         "metricas": _ler_metricas(nome),
-        "graficos": [(arquivo, legenda) for arquivo, legenda in GRAFICOS.items()
-                     if (PASTA_RESULTADOS / arquivo).exists()],
+        "graficos": [
+            (arquivo, legenda)
+            for arquivo, legenda in GRAFICOS.items()
+            if (PASTA_RESULTADOS / arquivo).exists()
+        ],
     }
     return render(request, "monitor/painel.html", contexto)
 
@@ -124,15 +134,17 @@ def api_transacao(request, indice):
     tempo_ms = (time.perf_counter() - inicio) * 1000
 
     registro = linha.iloc[0]
-    return JsonResponse({
-        "indice": posicao,
-        "id": f"#{100001 + posicao}",
-        "hora": _hora(registro["Time"]),
-        "valor": float(registro["Amount"]),
-        "score": float(resultado["score"]),
-        "classeReal": int(registro["Class"]),
-        "tempoMs": round(tempo_ms, 1),
-    })
+    return JsonResponse(
+        {
+            "indice": posicao,
+            "id": f"#{100001 + posicao}",
+            "hora": _hora(registro["Time"]),
+            "valor": float(registro["Amount"]),
+            "score": float(resultado["score"]),
+            "classeReal": int(registro["Class"]),
+            "tempoMs": round(tempo_ms, 1),
+        }
+    )
 
 
 @require_GET
@@ -150,12 +162,20 @@ def api_pontuar(request):
         dados = json.loads(request.body)["transacao"]
         valores = {coluna: float(dados[coluna]) for coluna in pt.COLUNAS_ENTRADA}
     except (ValueError, KeyError, TypeError):
-        return JsonResponse({"erro": "Envie a transação com Time, V1 a V28 e Amount numéricos."}, status=400)
+        return JsonResponse(
+            {"erro": "Envie a transação com Time, V1 a V28 e Amount numéricos."}, status=400
+        )
     if not all(math.isfinite(valor) for valor in valores.values()):
         return JsonResponse({"erro": "Os valores precisam ser números finitos."}, status=400)
 
     resultado = pt.pontuar_transacoes(pd.DataFrame([valores])).iloc[0]
-    return JsonResponse({"score": float(resultado["score"]), "suspeita": bool(resultado["suspeita"])})
+    suspeita = bool(resultado["suspeita"])
+    if suspeita:
+        # Log estruturado de observabilidade: toda transação marcada deixa rastro.
+        logger.info(
+            "transacao suspeita score=%.3f limite=%.3f", resultado["score"], pt.limite_decisao()
+        )
+    return JsonResponse({"score": float(resultado["score"]), "suspeita": suspeita})
 
 
 @require_GET
@@ -166,3 +186,13 @@ def grafico(request, nome):
     if not caminho.exists():
         raise Http404("Gráfico não encontrado.")
     return FileResponse(open(caminho, "rb"), content_type="image/png")
+
+
+@require_GET
+def saude(request):
+    """Health check: diz se a API está no ar e se o modelo carregou."""
+    try:
+        det = pt.detector()
+        return JsonResponse({"status": "UP", "modelo": det.nome, "limite": round(det.limite, 4)})
+    except FileNotFoundError as erro:
+        return JsonResponse({"status": "DOWN", "erro": str(erro)}, status=503)

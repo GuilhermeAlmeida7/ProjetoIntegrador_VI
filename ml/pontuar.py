@@ -1,73 +1,74 @@
-"""Pontuação de transações com o modelo salvo pelo notebook 03_analise_completa.
+"""Fachada (GoF Facade) da detecção de fraude.
 
-Uso:
-    from ml.pontuar import pontuar_transacoes
-    resultado = pontuar_transacoes(df_com_Time_V1_a_V28_Amount)
+Esconde a montagem do detector e da política de decisão atrás de funções
+simples. O resto do sistema (as views do monitor, os testes) chama só daqui e
+não conhece o scikit-learn nem o formato do pacote salvo.
 
-O arquivo do modelo (modelos/modelo_fraude.joblib) traz, além do modelo,
-as transformações aprendidas no treino: o scaler e o PCA de Time/Amount,
-o scaler geral e a lista de colunas usadas. Uma transação nova chega "crua"
-e passa pelas mesmas etapas do treino antes de ir para o modelo.
+A raiz de composição está em `detector()` e `politica_padrao()`: é o único
+lugar que escolhe o algoritmo concreto (hoje o LocalOutlierFactor) e a regra de
+decisão. Trocar de modelo ou de política muda só aqui.
 """
+
 from functools import lru_cache
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 
+from ml.detector import COLUNAS_ENTRADA, DetectorDeFraude, DetectorSklearn
+from ml.pacote import carregar_pacote
+from ml.politica import LimiteFixo, PoliticaDeDecisao
+
 RAIZ = Path(__file__).resolve().parent.parent
-CAMINHO_MODELO = RAIZ / "modelos" / "modelo_fraude.joblib"
 CAMINHO_DEMO = RAIZ / "demo" / "transacoes_demo.csv"
 
-COLUNAS_ENTRADA = ["Time"] + [f"V{i}" for i in range(1, 29)] + ["Amount"]
-
-
-class ModeloNaoEncontrado(FileNotFoundError):
-    pass
+__all__ = [
+    "COLUNAS_ENTRADA",
+    "carregar_demo",
+    "carregar_pacote",
+    "detector",
+    "faixa_de_scores",
+    "faixas_das_colunas",
+    "limite_decisao",
+    "politica_padrao",
+    "pontuar_transacoes",
+]
 
 
 @lru_cache(maxsize=1)
-def carregar_pacote():
-    """Carrega o modelo uma única vez e guarda em memória."""
-    if not CAMINHO_MODELO.exists():
-        raise ModeloNaoEncontrado(
-            f"Modelo não encontrado em {CAMINHO_MODELO}. "
-            "Rode a seção 12 do notebook 03_analise_completa.ipynb para gerá-lo."
-        )
-    return joblib.load(CAMINHO_MODELO)
+def detector() -> DetectorDeFraude:
+    """Raiz de composição: monta o detector concreto uma única vez."""
+    return DetectorSklearn(carregar_pacote())
 
 
-def limite_decisao():
+def politica_padrao() -> PoliticaDeDecisao:
+    """Política usada pela aplicação: o limite natural do modelo."""
+    return LimiteFixo(detector().limite)
+
+
+def limite_decisao() -> float:
     """Score a partir do qual o modelo marca a transação como suspeita."""
-    return float(-carregar_pacote()["modelo"].offset_)
+    return detector().limite
 
 
-def preparar(transacoes):
-    """Aplica nas transações cruas as mesmas transformações do treino."""
-    pacote = carregar_pacote()
-    X = transacoes[COLUNAS_ENTRADA].astype(float).copy()
-    novos = pacote["pca_time_amount"].transform(
-        pacote["scaler_time_amount"].transform(X[["Time", "Amount"]]))
-    X["V29"] = novos[:, 0]
-    X["V30"] = novos[:, 1]
-    X = X.drop(columns=["Time", "Amount"])
-    X = pd.DataFrame(pacote["scaler_geral"].transform(X), columns=X.columns, index=X.index)
-    return X[pacote["colunas"]]
+def pontuar_transacoes(
+    transacoes: pd.DataFrame, politica: PoliticaDeDecisao | None = None
+) -> pd.DataFrame:
+    """Devolve, para cada transação, o score e se deve ser revisada.
 
-
-def pontuar_transacoes(transacoes):
-    """Devolve, para cada transação, o score (maior = mais suspeito) e se é suspeita."""
-    modelo = carregar_pacote()["modelo"]
-    X = preparar(transacoes)
-    score = -modelo.score_samples(X)
-    return pd.DataFrame({"score": score, "suspeita": score >= limite_decisao()},
-                        index=transacoes.index)
+    Sem `politica`, usa o limite do modelo (comportamento padrão da tela).
+    """
+    det = detector()
+    scores = det.pontuar(transacoes)
+    regra = politica or politica_padrao()
+    return pd.DataFrame(
+        {"score": scores, "suspeita": regra.decidir(scores)}, index=transacoes.index
+    )
 
 
 @lru_cache(maxsize=1)
-def carregar_demo():
-    """Transações da demonstração (saem do conjunto de apresentação, que o modelo nunca viu)."""
+def carregar_demo() -> pd.DataFrame:
+    """Transações da demonstração (saem do conjunto de apresentação, inédito ao modelo)."""
     if not CAMINHO_DEMO.exists():
         raise FileNotFoundError(
             f"Arquivo da demo não encontrado em {CAMINHO_DEMO}. "
@@ -77,18 +78,20 @@ def carregar_demo():
 
 
 @lru_cache(maxsize=1)
-def faixa_de_scores():
+def faixa_de_scores() -> tuple[float, float]:
     """Faixa típica de scores na demo, usada para a escala do controle de limite."""
     scores = pontuar_transacoes(carregar_demo())["score"]
     return float(np.percentile(scores, 1)), float(np.percentile(scores, 99.5))
 
 
-def faixas_das_colunas():
+def faixas_das_colunas() -> dict[str, dict[str, float]]:
     """Mínimo e máximo de cada coluna usada pelo modelo, para os controles da tela."""
     demo = carregar_demo()
     faixas = {}
-    for coluna in carregar_pacote()["colunas"]:
+    for coluna in detector().colunas:
         if coluna in demo:
-            faixas[coluna] = {"min": float(np.floor(demo[coluna].min())),
-                              "max": float(np.ceil(demo[coluna].max()))}
+            faixas[coluna] = {
+                "min": float(np.floor(demo[coluna].min())),
+                "max": float(np.ceil(demo[coluna].max())),
+            }
     return faixas
