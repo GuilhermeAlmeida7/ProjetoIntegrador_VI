@@ -26,21 +26,21 @@ Não há banco de dados envolvido na tela. O `db.sqlite3` existe só porque o Dj
 1. Recebe um DataFrame com `Time`, `V1`–`V28`, `Amount`.
 2. `scaler_time_amount` + `pca_time_amount` transformam `Time` e `Amount` em `V29` e `V30`.
 3. `scaler_geral` padroniza as 30 colunas.
-4. Mantém só as 5 colunas do modelo (`V17`, `V14`, `V10`, `V12`, `V11`).
+4. Mantém só as 5 colunas do modelo (`V17`, `V14`, `V12`, `V10`, `V3`).
 5. `score = -modelo.score_samples(X)` (maior = mais suspeito).
-6. `suspeita = score >= limite`, com `limite = -modelo.offset_` = **1,957**.
+6. `suspeita = score >= limite`, com `limite = -modelo.offset_` = **2,087**.
 
 | Função | O que faz |
 | --- | --- |
-| `carregar_pacote()` | Lê o `joblib` uma vez (`lru_cache`). Se o arquivo não existe, levanta `ModeloNaoEncontrado` com instruções |
+| `carregar_pacote()` | Lê o `joblib` uma vez (`lru_cache`). Se o arquivo não existe, levanta `ModeloNaoEncontrado` com instruções (fica em `ml/pacote.py`) |
 | `limite_decisao()` | O score de corte aprendido pelo modelo a partir do `contamination` |
-| `preparar(df)` | Passos 2 a 4 |
+| `detector()` | Monta o detector (`DetectorSklearn`, em `ml/detector.py`), que faz os passos 2 a 5 |
 | `pontuar_transacoes(df)` | Devolve `score` e `suspeita` para cada linha |
 | `carregar_demo()` | Lê as 1.900 transações da demo uma vez |
-| `faixa_de_scores()` | Percentis 1 e 99,5 dos scores da demo (0,97 a 12,46), usados como escala do controle de limite |
+| `faixa_de_scores()` | Percentis 1 e 99,5 dos scores da demo (0,98 a 8,49), usados como escala do controle de limite |
 | `faixas_das_colunas()` | Mínimo e máximo de cada coluna do modelo na demo, usados nos controles da aba "Testar" |
 
-**Atenção:** a transformação está escrita em dois lugares, no notebook (`pontuar_transacoes`, seção 12) e em `ml/pontuar.py`. Se o pré-processamento mudar no notebook, o `pontuar.py` precisa mudar junto.
+**Atenção:** a transformação está escrita em dois lugares, no notebook (`pontuar_transacoes`, seção 12) e em `ml/detector.py` (`DetectorSklearn._preparar`). Se o pré-processamento mudar no notebook, o `detector.py` precisa mudar junto.
 
 ## Rotas
 
@@ -71,7 +71,7 @@ Um único arquivo, sem framework. Todo o estado fica num objeto `estado` (índic
 - **Contadores:** recalculados sobre todo o histórico a cada atualização. Significado de cada um em [03 · Métricas](03-metricas.md#os-contadores-da-tela).
 - **Tabela:** histórico completo, mais recente no topo, com rolagem e cabeçalho fixo.
 - **Gráfico:** Chart.js com as últimas 80 transações, eixo Y logarítmico, fraudes reais em laranja e a linha tracejada do limite.
-- **Limite de decisão:** controle deslizante em escala log entre os percentis 1 e 99,5 dos scores. *Voltar ao limite do modelo* restaura 1,957.
+- **Limite de decisão:** controle deslizante em escala log entre os percentis 1 e 99,5 dos scores. *Voltar ao limite do modelo* restaura 2,087.
 
 ### Aba "Testar transação"
 

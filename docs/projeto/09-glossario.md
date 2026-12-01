@@ -14,9 +14,9 @@
 | **`fit` / `transform`** | `fit`: a ferramenta aprende algo dos dados (média, desvio, direções do PCA). `transform`: aplica o que aprendeu. No projeto, `fit` só no treino |
 | **Informação mútua** | Quanto saber o valor de uma coluna reduz a incerteza sobre a classe. Capta relações não lineares, ao contrário da correlação |
 | **Isolation Forest** | Modelo que isola transações com cortes aleatórios. Anomalias ficam isoladas com poucos cortes |
-| **Limite de decisão** | Score a partir do qual a transação vira alerta. No modelo final: 1,957 |
+| **Limite de decisão** | Score a partir do qual a transação vira alerta. No modelo final: 2,087 |
 | **LOF (Local Outlier Factor)** | Modelo que compara a densidade em volta de uma transação com a densidade em volta das vizinhas. Modelo escolhido |
-| **MI-5, MI-10...** | Subconjuntos com as 5, 10... colunas de maior informação mútua. Corr-10 e Corr-15 usam a correlação |
+| **MI-5, MI-10...** | Subconjuntos com as 5, 10... colunas de maior informação mútua. Corr-5 a Corr-20 usam a correlação |
 | **`novelty=True`** | Modo do LOF que permite pontuar transações que não estavam no treino |
 | **Overfitting** | Modelo que vai bem nos dados que conhece e mal em dados novos |
 | **PCA** | Análise de componentes principais. Gera colunas novas, independentes entre si, ordenadas pela variância. O banco usou para anonimizar V1–V28 |

@@ -98,12 +98,12 @@ Tabela completa em `resultados/ranking_colunas.csv`.
 - Os valores de informação mútua são pequenos porque ela não passa da incerteza total da `Class`, que é baixíssima com 0,17% de fraude. O que importa é a ordem.
 - `V29` e `V30` (Time e Amount) ficaram em 23º e 24º: confirmam a exploração, que mostrou que valor e horário sozinhos separam pouco.
 
-**Quantas colunas manter** não foi decidido no olho. Foram testados 7 subconjuntos e o desempenho na validação decidiu:
+**Quantas colunas manter** não foi decidido no olho. Foram testados 9 subconjuntos e o desempenho na validação decidiu:
 
 | Nome | Colunas |
 | --- | --- |
 | Sem seleção | As 30 |
 | MI-5, MI-10, MI-15, MI-20 | Top 5, 10, 15 e 20 da informação mútua |
-| Corr-10, Corr-15 | Top 10 e 15 da correlação (para comparar os critérios) |
+| Corr-5, Corr-10, Corr-15, Corr-20 | Top 5, 10, 15 e 20 da correlação |
 
 O resultado está em [04 · Modelos e experimentos](04-modelos-e-experimentos.md).
