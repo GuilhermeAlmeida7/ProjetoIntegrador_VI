@@ -2,7 +2,7 @@
 
 - **Status:** aceito; substitui o [ADR-0006](0006-isolation-forest-modelo.md)
 - **Data:** 2026-11-16
-- **PR:** _preencher com o link do PR `refactor/modelo-lof`_
+- **PR:** https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/pull/1
 
 ## Contexto
 

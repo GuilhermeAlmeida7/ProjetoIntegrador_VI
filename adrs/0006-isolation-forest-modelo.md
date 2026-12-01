@@ -2,7 +2,7 @@
 
 - **Status:** substituído pelo [ADR-0007](0007-lof-modelo.md)
 - **Data:** 2026-11-12
-- **PR:** _preencher com o link do PR `feat/modelo-isolation-forest`_
+- **PR:** https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/pull/1
 
 ## Contexto
 

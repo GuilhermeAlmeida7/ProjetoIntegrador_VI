@@ -8,13 +8,13 @@ painel ainda mostra o desempenho do modelo (precision, recall, AUPRC) para a an�
 
 **Onde está:**
 
-- **Health check** em `GET /health/` ([`saude`](../monitor/views.py#L192-L198)): devolve
+- **Health check** em `GET /health/` ([`saude`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/monitor/views.py#L192-L198)): devolve
   `status`, o nome do modelo e o limite, ou 503 se o modelo não carregar. É o ponto que um
   orquestrador consulta para saber se a aplicação está sã.
 - **Registro de suspeitas:** a API emite uma mensagem no nível INFO com o score e o limite
-  quando a transação é marcada como suspeita ([`api_pontuar`](../monitor/views.py#L171-L178)).
+  quando a transação é marcada como suspeita ([`api_pontuar`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/monitor/views.py#L171-L178)).
 - **Métrica de latência:** o tempo de cada pontuação é medido e devolvido no campo `tempoMs`
-  ([`api_transacao`](../monitor/views.py#L127-L145)), e aparece na tela.
+  ([`api_transacao`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/monitor/views.py#L127-L145)), e aparece na tela.
 - **Métricas do modelo:** precision, recall, F1, AUPRC e ROC AUC do conjunto de apresentação,
   lidas de `resultados/avaliacao_final.csv` e mostradas no painel
   ([`_ler_metricas`](../monitor/views.py)).

@@ -8,7 +8,7 @@ Três padrões, com o nome e a categoria como no catálogo do Refactoring Guru.
 não deve conhecer essa API nem o formato do pacote salvo, e trocar de algoritmo não deve mexer
 nas rotas.
 
-**Código:** [`DetectorSklearn`](../ml/detector.py#L34-L71), PR `refactor/porta-detector`.
+**Código:** [`DetectorSklearn`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/ml/detector.py#L34-L71), PR `refactor/porta-detector`.
 
 ```mermaid
 classDiagram

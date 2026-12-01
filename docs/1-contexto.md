@@ -34,7 +34,7 @@ salvo) e o painel Django, documentados em [`docs/projeto/`](projeto/README.md).
   ([ADR-0003](../adrs/0003-porta-deteccao-hexagonal.md), [`ml/detector.py`](../ml/detector.py));
 - a regra de decisão virou uma **estratégia** trocável ([`ml/politica.py`](../ml/politica.py));
 - as decisões viraram **ADRs** no formato do livro ([`adrs/`](../adrs/));
-- configuração do [Ruff](../pyproject.toml), [testes](../tests/) e pontos de observabilidade com [health check](../monitor/views.py#L192-L198) e [registro de suspeitas na API](../monitor/views.py#L171-L178);
+- configuração do [Ruff](../pyproject.toml), [testes](../tests/) e pontos de observabilidade com [health check](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/monitor/views.py#L192-L198) e [registro de suspeitas na API](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/monitor/views.py#L171-L178);
 - um bug que impedia o app de subir foi corrigido (o `settings.py` listava um app `login`
   inexistente).
 

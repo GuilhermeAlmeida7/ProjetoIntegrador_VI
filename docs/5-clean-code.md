@@ -4,19 +4,19 @@
 
 Nomes do domínio, em português, iguais aos que a operação usa: `pontuar`, `limite`, `suspeita`,
 `DetectorDeFraude`, `OrcamentoDeRevisao`. O score cresce com a suspeita, e isso está dito no
-código ([`detector.py`](../ml/detector.py#L25-L28)).
+código ([`detector.py`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/ml/detector.py#L25-L28)).
 
 ## Funções pequenas, uma responsabilidade
 
-O detector separa preparar de pontuar ([`_preparar`](../ml/detector.py#L54-L65) e
-[`pontuar`](../ml/detector.py#L67-L71)); a fachada expõe funções curtas, uma por tarefa
+O detector separa preparar de pontuar ([`_preparar`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/ml/detector.py#L54-L65) e
+[`pontuar`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/ml/detector.py#L67-L71)); a fachada expõe funções curtas, uma por tarefa
 ([`ml/pontuar.py`](../ml/pontuar.py)). A view valida, pontua e responde em passos nomeados
-([`api_pontuar`](../monitor/views.py#L160-L178)).
+([`api_pontuar`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/monitor/views.py#L160-L178)).
 
 ## Sem duplicação relevante
 
 O pré-processamento do treino existe **uma vez**, no adaptador
-([`_preparar`](../ml/detector.py#L54-L65)); a tela e o comando de análise chamam a mesma fachada
+([`_preparar`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/ml/detector.py#L54-L65)); a tela e o comando de análise chamam a mesma fachada
 em vez de repetir o cálculo de score.
 
 **Refactoring Guru:** a chamada direta ao scikit-learn dentro da view era **Inappropriate
@@ -32,17 +32,17 @@ Class** (o adaptador `DetectorSklearn`) e **Introduce Interface** (a porta `Dete
 ## Comentários só para explicar o porquê
 
 Exemplos: por que o aviso de "feature names" do sklearn é silenciado
-([`detector.py`](../ml/detector.py#L67-L71)) e por que a demo tem proporção aumentada de fraude
+([`detector.py`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/ml/detector.py#L67-L71)) e por que a demo tem proporção aumentada de fraude
 ([`docs/projeto/06-decisoes-tecnicas.md`](projeto/06-decisoes-tecnicas.md), D17).
 
 ## Tratamento de erro explícito
 
 - entrada inválida na API vira 400 com mensagem clara
-  ([`api_pontuar`](../monitor/views.py#L160-L178));
+  ([`api_pontuar`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/monitor/views.py#L160-L178));
 - modelo ausente vira um erro com instrução de como gerá-lo
-  ([`ModeloNaoEncontrado`](../ml/pacote.py#L18-L30));
+  ([`ModeloNaoEncontrado`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/ml/pacote.py#L18-L30));
 - o health check devolve 503 quando o modelo não carrega
-  ([`saude`](../monitor/views.py#L192-L198)).
+  ([`saude`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/monitor/views.py#L192-L198)).
 
 ## Linter e formatador
 
