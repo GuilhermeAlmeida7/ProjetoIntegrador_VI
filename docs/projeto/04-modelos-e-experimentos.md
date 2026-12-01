@@ -43,7 +43,7 @@ Para a comparação ser justa:
 
 ## Os experimentos
 
-2 modelos × 7 subconjuntos de colunas × 3 ou 4 valores de parâmetro = **49 configurações**, todas medidas na validação. Tabelas completas: `resultados/validacao_isolation_forest.csv` e `resultados/validacao_lof.csv`.
+2 modelos × 9 subconjuntos de colunas × 3 ou 4 valores de parâmetro = **63 configurações**, todas medidas na validação. Tabelas completas: `resultados/validacao_isolation_forest.csv` e `resultados/validacao_lof.csv`.
 
 ### Melhor AUPRC de cada modelo por subconjunto
 
@@ -51,11 +51,13 @@ Para a comparação ser justa:
 | --- | --- | --- | --- |
 | Sem seleção | 30 | 0,165 | 0,642 |
 | MI-5 | 5 | 0,678 | 0,744 |
-| **MI-10** | 10 | 0,675 | **0,754** |
+| MI-10 | 10 | 0,675 | 0,754 |
 | MI-15 | 15 | 0,448 | 0,702 |
 | MI-20 | 20 | 0,330 | 0,700 |
+| **Corr-5** | 5 | 0,518 | **0,783** |
 | **Corr-10** | 10 | **0,699** | 0,718 |
 | Corr-15 | 15 | 0,429 | 0,724 |
+| Corr-20 | 20 | 0,327 | 0,704 |
 
 Gráfico: `resultados/comparacao_validacao.png`.
 
@@ -63,15 +65,15 @@ Gráfico: `resultados/comparacao_validacao.png`.
 
 **1. A seleção de colunas é decisiva para o Isolation Forest.** Com as 30 colunas a AUPRC é 0,165; com as 5 melhores, 0,678: **4 vezes mais**. Como ele sorteia a coluna de cada corte, com 30 colunas a maioria dos cortes cai em colunas que não diferenciam fraude. Acima de 10 colunas o desempenho despenca.
 
-**2. O LOF é mais robusto ao número de colunas.** Vai de 0,642 (30 colunas) a 0,754 (10 colunas). Ele usa todas as colunas de uma vez para medir distância, então colunas inúteis atrapalham menos.
+**2. O LOF é mais robusto ao número de colunas.** Vai de 0,642 (30 colunas) a 0,783 (5 colunas, Corr-5). Ele usa todas as colunas de uma vez para medir distância, então colunas inúteis atrapalham menos.
 
 **3. O número de vizinhos é o parâmetro decisivo do LOF.** Com 20 vizinhos, o LOF vai mal em quase todos os subconjuntos. Exemplo no MI-10: 0,158 com 20 vizinhos, 0,754 com 50. Com poucos vizinhos, um grupo de fraudes parecidas entre si forma uma "região densa" e parece normal. Com 50 ou mais, o LOF olha longe o bastante para perceber que o grupo inteiro está isolado.
 
 **4. O número de árvores pouco importa no Isolation Forest.** De 100 para 500 árvores a AUPRC muda pouco (MI-5: 0,677 → 0,656) e o tempo de treino quadruplica. Com 50 árvores o score fica instável.
 
-**5. Informação mútua e correlação empatam.** Nos subconjuntos de 10 colunas, cada critério venceu num modelo (Corr-10 no Isolation Forest, MI-10 no LOF). As colunas do topo são quase as mesmas nos dois rankings, então a escolha do critério pesa pouco. A informação mútua foi mantida como principal por captar relações não lineares.
+**5. A correlação deu a melhor configuração nos dois modelos.** Com a grade completa, o melhor do Isolation Forest foi o Corr-10 e o do LOF foi o Corr-5. As colunas do topo são quase as mesmas nos dois rankings: no Top 5, só muda `V11` (informação mútua) por `V3` (correlação). As diferenças entre os critérios são pequenas, por isso a escolha ficou com a validação, e não com uma preferência prévia.
 
-**6. O LOF foi melhor em todos os 7 subconjuntos.**
+**6. O LOF foi melhor em todos os 9 subconjuntos.**
 
 ### Histórico: por que o LOF quase foi descartado
 
@@ -86,19 +88,16 @@ A lição: **comparar modelos com os parâmetros padrão pode levar à conclusã
 
 ## Os finalistas
 
-Os finalistas foram fixados na primeira rodada de experimentos completos, **antes de olhar o conjunto de apresentação**, e não mudaram depois.
+O finalista de cada modelo é a configuração de **maior AUPRC na validação**, escolhida automaticamente pelo código (`melhor_if` e `melhor_lof` no notebook). O conjunto de apresentação não participa dessa escolha.
 
-| Modelo | Finalista | AUPRC na validação | Melhor configuração desta execução |
-| --- | --- | --- | --- |
-| Isolation Forest | MI-10, 200 árvores | 0,662 | Corr-10, 100 árvores (0,699) |
-| LOF | **MI-5, 50 vizinhos** | 0,740 | MI-10, 50 vizinhos (0,754) |
+| Modelo | Finalista | AUPRC na validação |
+| --- | --- | --- |
+| Isolation Forest | Corr-10, 100 árvores | 0,699 |
+| LOF | **Corr-5, 50 vizinhos** | **0,783** |
 
-**Por que o finalista não é exatamente o "melhor" da tabela:**
+Com 5 colunas o LOF é mais simples e mais rápido, e a aba "Testar transação" fica com 5 controles.
 
-- **LOF MI-5 em vez de MI-10:** empataram na prática (0,740 a 0,744 contra 0,747 a 0,754, conforme os vizinhos). Com ~94 fraudes na validação, trocar uma ou duas fraudes de posição já mudaria a ordem. Com 5 colunas o modelo é mais simples e mais rápido, e de quebra a aba "Testar transação" fica com 5 controles em vez de 10.
-- **Não trocar o finalista depois:** se o finalista fosse trocado a cada execução para o "melhor da vez", a escolha passaria a se ajustar ao ruído da validação. Fixar a escolha mantém a avaliação final honesta.
-
-A comparação lado a lado está no notebook, na célula "Os finalistas", por transparência.
+**Transparência:** na primeira versão, a correlação só tinha sido testada com 10 e 15 colunas, e os finalistas eram fixados à mão (Isolation Forest MI-10 com 200 árvores; LOF MI-5 com 50 vizinhos), com AUPRC de 0,519 e 0,665 na apresentação. A grade foi completada depois, quando a apresentação já tinha sido usada uma vez. O resultado do LOF praticamente não mudou (0,665 → 0,664). A decisão está registrada no [ADR-0008](../../adrs/0008-finalistas-pela-validacao.md).
 
 ## Como os modelos separam as classes
 

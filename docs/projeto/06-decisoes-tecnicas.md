@@ -33,7 +33,7 @@ Cada decisão importante do projeto: o que foi escolhido, o que foi descartado e
 
 **Alternativa descartada:** treino/teste (80/20), escolhendo o modelo direto no teste.
 
-**Por quê:** foram testadas 49 configurações. Escolher a melhor entre muitas num mesmo conjunto deixa o número desse conjunto otimista (a validação teve o melhor resultado nos dois modelos, como esperado). Um terceiro conjunto, usado uma única vez, dá o número honesto.
+**Por quê:** foram testadas 63 configurações. Escolher a melhor entre muitas num mesmo conjunto deixa o número desse conjunto otimista (a validação teve o melhor resultado nos dois modelos, como esperado). Um terceiro conjunto, usado uma única vez, dá o número honesto.
 
 **Alternativa também descartada:** validação cruzada (k-fold). Com o LOF levando de 1 a 16 segundos por configuração, multiplicar tudo por 5 tornaria o notebook lento para o grupo rodar, e com 473 fraudes a divisão estratificada simples já dá ~95 fraudes por conjunto.
 
@@ -89,11 +89,11 @@ Cada decisão importante do projeto: o que foi escolhido, o que foi descartado e
 
 **Por quê:** no modo padrão, o LOF só dá score para os pontos usados no `fit`. Com `novelty=True` ele pode pontuar transações novas, o que é obrigatório para a validação, a apresentação e a aplicação.
 
-### D11. Finalistas fixados antes da avaliação final
+### D11. Finalistas escolhidos pela validação
 
-**Decisão:** Isolation Forest MI-10 com 200 árvores e LOF MI-5 com 50 vizinhos, escritos no código como `FINALISTAS`.
+**Decisão:** o finalista de cada modelo é a configuração de maior AUPRC na validação, escolhida pelo código (`FINALISTAS` recebe `melhor_if` e `melhor_lof`). Resultado: Isolation Forest Corr-10 com 100 árvores e LOF Corr-5 com 50 vizinhos.
 
-**Por quê:** se o finalista fosse "o melhor desta execução", qualquer mudança no notebook poderia trocar a escolha. Fixar mantém a avaliação final reproduzível e honesta. Detalhes em [04 · Modelos e experimentos](04-modelos-e-experimentos.md#os-finalistas).
+**Por quê:** na primeira versão os finalistas eram fixados à mão numa grade incompleta (Isolation Forest MI-10 com 200 árvores, LOF MI-5 com 50 vizinhos). Completar a grade e deixar a regra no código torna a escolha reproduzível e independente de quem roda o notebook. Como a apresentação já tinha sido usada uma vez, isso está declarado no notebook e no [ADR-0008](../../adrs/0008-finalistas-pela-validacao.md). Detalhes em [04 · Modelos e experimentos](04-modelos-e-experimentos.md#os-finalistas).
 
 ### D12. LOF como modelo da aplicação
 
@@ -101,7 +101,7 @@ Cada decisão importante do projeto: o que foi escolhido, o que foi descartado e
 
 **Alternativa:** Isolation Forest, mais indicado para tempo real (mais rápido e não guarda os dados de treino).
 
-**Por quê:** o notebook estabelecia que, se a diferença fosse pequena, o Isolation Forest seria preferido. A diferença não foi pequena: AUPRC de 0,665 contra 0,519 e 36 falsos alarmes a menos, com vantagem em todos os quatro conjuntos. O custo de latência do LOF ficou aceitável: ~20 ms por transação na tela, já incluindo o pré-processamento.
+**Por quê:** o notebook estabelecia que, se a diferença fosse pequena, o Isolation Forest seria preferido. A diferença não foi pequena: AUPRC de 0,664 contra 0,580 e 40 falsos alarmes a menos, com vantagem em todos os quatro conjuntos. O custo de latência do LOF ficou aceitável: ~20 ms por transação na tela, já incluindo o pré-processamento.
 
 ---
 

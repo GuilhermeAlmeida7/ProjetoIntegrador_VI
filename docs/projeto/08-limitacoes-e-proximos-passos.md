@@ -13,7 +13,8 @@
 
 - **Poucas fraudes na avaliação.** ~95 fraudes na validação e na apresentação. Uma fraude a mais ou a menos muda o recall em ~1 ponto percentual. Diferenças pequenas de AUPRC (como entre MI-5 e MI-10 no LOF) podem ser só ruído.
 - **Divisão aleatória, não temporal.** O treino tem transações dos dois dias, misturadas com as de avaliação. Em produção, o modelo seria treinado no passado e usado no futuro. Uma divisão por `Time` seria mais realista.
-- **Validação otimista.** 49 configurações escolhidas na mesma validação. É por isso que existe o conjunto de apresentação, e o número oficial é o dele.
+- **Validação otimista.** 63 configurações escolhidas na mesma validação. É por isso que existe o conjunto de apresentação, e o número oficial é o dele.
+- **Grade completada depois da primeira avaliação.** A apresentação já tinha sido usada uma vez com os finalistas antigos quando a grade de seleção foi completada. Ver [ADR-0008](../../adrs/0008-finalistas-pela-validacao.md).
 
 ### Do modelo
 
@@ -25,9 +26,8 @@
 ### Da aplicação
 
 - **A demo tem 5% de fraude.** Os falsos alarmes na tela não representam os reais.
-- **Pré-processamento duplicado.** O mesmo código existe no notebook e em `ml/pontuar.py`, e a pasta `monitor_fraudes/` duplica a tela inteira.
+- **Pré-processamento duplicado.** O mesmo código existe no notebook e em `ml/detector.py`.
 - **Configuração de desenvolvimento.** Ver [07 · Aplicação web](07-aplicacao-web.md#antes-de-publicar-fora-da-máquina-local).
-- **Sem testes automatizados.**
 
 ## Próximos passos
 

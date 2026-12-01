@@ -67,7 +67,7 @@ Precision, recall, F1 e Jaccard dependem do limite escolhido. A AUPRC não: ela 
 
 - **Referência de um modelo aleatório:** igual à proporção de fraude, **≈ 0,0017**.
 - **Modelo perfeito:** 1,0.
-- **LOF:** **0,665**, cerca de 390 vezes o aleatório.
+- **LOF:** **0,664**, cerca de 390 vezes o aleatório.
 
 É a métrica usada para **escolher** entre modelos e configurações, por dois motivos:
 
@@ -80,9 +80,9 @@ No código: `sklearn.metrics.average_precision_score`.
 
 > Probabilidade de uma fraude sorteada ter score maior que uma normal sorteada.
 
-Sai alta para os dois modelos (0,930 e 0,937), mas **não é usada para escolher**. A curva ROC usa a taxa de falsos positivos, `FP / (FP + VN)`. Com 56 mil normais no denominador, 83 falsos alarmes viram uma taxa de 0,15%, que parece desprezível. Para fraude rara, a AUPRC mostra a diferença entre os modelos com mais honestidade.
+Sai alta para os dois modelos (0,929 e 0,943), mas **não é usada para escolher**. A curva ROC usa a taxa de falsos positivos, `FP / (FP + VN)`. Com 56 mil normais no denominador, 84 falsos alarmes viram uma taxa de 0,15%, que parece desprezível. Para fraude rara, a AUPRC mostra a diferença entre os modelos com mais honestidade.
 
-Um exemplo dessa diferença: o Isolation Forest tem ROC AUC **maior** que o LOF (0,937 contra 0,930), mas AUPRC bem **menor** (0,519 contra 0,665) e 36 falsos alarmes a mais.
+Um exemplo dessa diferença: o Isolation Forest tem ROC AUC **maior** que o LOF (0,943 contra 0,929), mas AUPRC bem **menor** (0,580 contra 0,664) e 40 falsos alarmes a mais.
 
 ### % do valor fraudado pego
 
@@ -115,4 +115,4 @@ A aba **Ao vivo** mostra a matriz de confusão em forma de contadores, recalcula
 | Valor protegido | Soma do valor das fraudes pegas, e o % do valor fraudado |
 | Resposta média do modelo | Tempo médio para pontuar uma transação no servidor |
 
-**Cuidado ao comparar com o notebook.** A demo tem **5% de fraude** (95 fraudes e 1.805 normais), contra 0,17% na base real, para que as fraudes apareçam com frequência na apresentação. As 95 fraudes são exatamente as do conjunto de apresentação, então o recall é o mesmo (73 de 95). Mas como há bem menos transações normais, aparecem bem menos falsos alarmes: rodando as 1.900 transações, a tela mostra **1 falso alarme**, contra 83 no conjunto de apresentação completo. **A precision vista na tela não representa a real.**
+**Cuidado ao comparar com o notebook.** A demo tem **5% de fraude** (95 fraudes e 1.805 normais), contra 0,17% na base real, para que as fraudes apareçam com frequência na apresentação. As 95 fraudes são exatamente as do conjunto de apresentação, então o recall é o mesmo (73 de 95). Mas como há bem menos transações normais, aparecem bem menos falsos alarmes: rodando as 1.900 transações, a tela mostra **3 falsos alarmes**, contra 84 no conjunto de apresentação completo. **A precision vista na tela não representa a real.**

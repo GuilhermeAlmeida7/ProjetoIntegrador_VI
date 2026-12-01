@@ -20,7 +20,7 @@ O [README da raiz](../../README.md) explica como instalar e rodar. Esta pasta ex
 
 ## O projeto em uma frase
 
-Um **Local Outlier Factor (LOF)** treinado só com transações normais, usando 5 colunas escolhidas por informação mútua, pega **73 de 95 fraudes (77%)** num conjunto que nunca viu, com **AUPRC de 0,665**, e roda numa tela web em Django que simula transações chegando em tempo real.
+Um **Local Outlier Factor (LOF)** treinado só com transações normais, usando as 5 colunas mais correlacionadas com fraude, pega **73 de 95 fraudes (77%)** num conjunto que nunca viu, com **AUPRC de 0,664**, e roda numa tela web em Django que simula transações chegando em tempo real.
 
 ## De onde vêm os números
 

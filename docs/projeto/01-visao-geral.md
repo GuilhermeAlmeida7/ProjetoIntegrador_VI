@@ -26,7 +26,7 @@ creditcard.zip (Kaggle)
    ├─ 2. Divisão ............ treino 60% · validação 20% · apresentação 20%
    ├─ 3. Pré-processamento .. Time e Amount viram V29 e V30; tudo padronizado
    ├─ 4. Seleção de colunas . ranking por informação mútua (só no treino)
-   ├─ 5. Experimentos ....... 2 modelos × 7 subconjuntos × vários parâmetros, na validação
+   ├─ 5. Experimentos ....... 2 modelos × 9 subconjuntos × vários parâmetros, na validação
    ├─ 6. Avaliação final .... finalistas testados uma única vez na apresentação
    └─ 7. Modelo salvo ....... modelos/modelo_fraude.joblib
                                    │
@@ -41,10 +41,10 @@ No conjunto de apresentação (20% dos dados, guardados desde o início e usados
 
 | Modelo | AUPRC | Precision | Recall | Fraudes pegas | Falsos alarmes | Valor fraudado pego |
 | --- | --- | --- | --- | --- | --- | --- |
-| **LOF** (escolhido) | **0,665** | **0,468** | **0,768** | **73 de 95** | **83** | **74,3%** |
-| Isolation Forest | 0,519 | 0,377 | 0,758 | 72 de 95 | 119 | 72,6% |
+| **LOF** (escolhido) | **0,664** | **0,465** | **0,768** | **73 de 95** | **84** | **74,3%** |
+| Isolation Forest | 0,580 | 0,364 | 0,747 | 71 de 95 | 124 | 72,6% |
 
-Os dois pegam quase as mesmas fraudes, mas o LOF gera 30% menos falsos alarmes. Para comparação, um modelo que sorteasse scores teria AUPRC de cerca de 0,0017.
+Os dois pegam quase as mesmas fraudes, mas o LOF gera 32% menos falsos alarmes. Para comparação, um modelo que sorteasse scores teria AUPRC de cerca de 0,0017.
 
 O que significam essas métricas está em [03 · Métricas](03-metricas.md).
 
@@ -53,9 +53,9 @@ O que significam essas métricas está em [03 · Métricas](03-metricas.md).
 | Item | Valor |
 | --- | --- |
 | Algoritmo | `LocalOutlierFactor(n_neighbors=50, novelty=True)` |
-| Colunas usadas | `V17`, `V14`, `V10`, `V12`, `V11` (Top 5 da informação mútua) |
+| Colunas usadas | `V17`, `V14`, `V12`, `V10`, `V3` (Top 5 da correlação, o Corr-5) |
 | Dados de treino | 49.446 transações normais (amostra de 50 mil, sem duplicadas) |
-| Limite de decisão | score ≥ 1,957 |
+| Limite de decisão | score ≥ 2,087 |
 | Arquivo | `modelos/modelo_fraude.joblib` (modelo + scaler + PCA + lista de colunas) |
 
 ## A tela
