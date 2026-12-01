@@ -1,6 +1,6 @@
 # 05 · Avaliação final
 
-Corresponde às seções 10 e 11 do notebook [03_analise_completa.ipynb](../notebooks/03_analise_completa.ipynb).
+Corresponde às seções 10 e 11 do notebook [03_analise_completa.ipynb](../../notebooks/03_analise_completa.ipynb).
 
 ## A regra
 
