@@ -1,0 +1,7 @@
+C4Context
+  title Contexto do sistema Monitor de Fraude
+  Person(analista, "Analista de fraude", "Acompanha transações e revisa as suspeitas")
+  System(monitor, "Monitor de Fraude", "Pontua transações e mostra o resultado no painel")
+  System_Ext(base, "Base de transações", "Credit Card Fraud (Kaggle/ULB), usada no treino offline")
+  Rel(analista, monitor, "usa", "HTTP / navegador")
+  Rel(base, monitor, "treina o modelo", "offline, notebook")

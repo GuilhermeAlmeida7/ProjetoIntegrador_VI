@@ -1,0 +1,16 @@
+classDiagram
+  class PoliticaDeDecisao {
+    <<interface>>
+    +decidir(scores) Series
+  }
+  class LimiteFixo {
+    -limite: float
+    +decidir(scores) Series
+  }
+  class OrcamentoDeRevisao {
+    -fracao: float
+    +decidir(scores) Series
+  }
+  PoliticaDeDecisao <|.. LimiteFixo
+  PoliticaDeDecisao <|.. OrcamentoDeRevisao
+  Fachada --> PoliticaDeDecisao : escolhe na composição

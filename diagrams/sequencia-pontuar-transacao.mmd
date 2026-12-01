@@ -1,0 +1,19 @@
+sequenceDiagram
+  actor N as Navegador
+  participant R as Rotas (api_transacao)
+  participant F as Fachada (pontuar)
+  participant D as DetectorSklearn
+  participant M as Modelo (joblib)
+  participant P as PoliticaDeDecisao
+
+  N->>R: GET /api/transacao/{n}
+  R->>F: pontuar_transacoes(transacao)
+  F->>D: pontuar(transacao)
+  D->>D: _preparar (scalers, PCA, colunas)
+  D->>M: score_samples
+  M-->>D: score bruto
+  D-->>F: score
+  F->>P: decidir(score)
+  P-->>F: suspeita (sim/não)
+  F-->>R: score e suspeita
+  R-->>N: 200 JSON (id, hora, valor, score, tempoMs)

@@ -1,0 +1,17 @@
+C4Component
+  title Componentes do contêiner Painel e API
+  Person(analista, "Analista de fraude")
+  Container_Boundary(web, "Painel e API") {
+    Component(views, "Rotas e views", "monitor/views.py")
+    Component(fachada, "Fachada de pontuação", "ml/pontuar.py (raiz de composição)")
+    Component(detector, "Detector de fraude", "ml/detector.py (porta e adaptador sklearn)")
+    Component(politica, "Política de decisão", "ml/politica.py (Strategy)")
+    Component(pacote, "Acesso ao pacote", "ml/pacote.py")
+  }
+  ContainerDb(arquivo, "modelo_fraude.joblib", "joblib")
+  Rel(analista, views, "chamada", "HTTP / JSON")
+  Rel(views, fachada, "chamada")
+  Rel(fachada, detector, "chamada")
+  Rel(fachada, politica, "chamada")
+  Rel(detector, pacote, "chamada")
+  Rel(pacote, arquivo, "lê", "arquivo")

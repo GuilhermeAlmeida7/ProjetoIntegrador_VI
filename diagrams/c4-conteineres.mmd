@@ -1,0 +1,9 @@
+C4Container
+  title Contêineres do sistema Monitor de Fraude
+  Person(analista, "Analista de fraude")
+  System_Boundary(sis, "Monitor de Fraude") {
+    Container(web, "Painel e API", "Django 5, Python 3.12", "Rotas, tela e pontuação em processo")
+    ContainerDb(modelo, "Pacote do modelo", "joblib", "LOF e as transformações aprendidas no treino")
+  }
+  Rel(analista, web, "usa", "HTTP / JSON")
+  Rel(web, modelo, "carrega e pontua", "arquivo")
