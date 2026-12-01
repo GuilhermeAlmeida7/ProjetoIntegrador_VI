@@ -55,10 +55,10 @@ flowchart LR
 | Parte | Pasta/arquivo |
 | --- | --- |
 | Adaptador de entrada (HTTP) | [`monitor/`](../monitor) |
-| Porta do domínio | [`DetectorDeFraude`](../ml/detector.py#L17-L32) |
-| Adaptador de saída (modelo) | [`DetectorSklearn`](../ml/detector.py#L34-L71) |
+| Porta do domínio | [`DetectorDeFraude`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/ml/detector.py#L17-L32) |
+| Adaptador de saída (modelo) | [`DetectorSklearn`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/ml/detector.py#L34-L71) |
 | Estratégia de decisão | [`ml/politica.py`](../ml/politica.py) |
-| Raiz de composição | [`ml/pontuar.py`](../ml/pontuar.py#L39-L46) |
+| Raiz de composição | [`ml/pontuar.py`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/ml/pontuar.py#L39-L46) |
 | Acesso ao artefato | [`ml/pacote.py`](../ml/pacote.py) |
 
 Prova da regra de dependência: nenhum arquivo de `ml/` importa de `monitor`, e a escolha do

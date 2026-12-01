@@ -2,7 +2,7 @@
 
 - **Status:** aceito
 - **Data:** 2026-11-20
-- **PR:** _preencher com o link do PR `docs/adr-0001`_
+- **PR:** https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/pull/1
 
 ## Contexto
 

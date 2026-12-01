@@ -2,7 +2,7 @@
 
 - **Status:** aceito
 - **Data:** 2026-11-24
-- **PR:** _preencher com o link do PR `feat/config-implantacao`_
+- **PR:** https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/pull/3
 
 ## Contexto
 
