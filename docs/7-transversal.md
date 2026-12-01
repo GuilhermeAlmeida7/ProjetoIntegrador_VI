@@ -22,7 +22,7 @@ painel ainda mostra o desempenho do modelo (precision, recall, AUPRC) para a an�
 Exemplo de linha de log:
 
 ```
-transacao suspeita score=3.812 limite=1.957
+transacao suspeita score=3.812 limite=2.087
 ```
 
 **O que ficou de fora, de propósito:** métricas agregadas em série temporal (Prometheus) e

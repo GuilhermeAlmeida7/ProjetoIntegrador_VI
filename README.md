@@ -83,4 +83,4 @@ tests/       testes automatizados (pytest)
 - O `main` é protegido: toda mudança entra por pull request revisado por outro integrante.
 - Um ramo por mudança: `feat/...`, `fix/...`, `refactor/...`, `docs/...`.
 - Mensagens no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/).
-- Estratégia de merge única (squash) em todos os PRs.
+- Estratégia de merge única (merge commit) em todos os PRs.

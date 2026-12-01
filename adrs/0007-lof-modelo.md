@@ -1,6 +1,6 @@
 # ADR-0007: LocalOutlierFactor como modelo da aplicação
 
-- **Status:** aceito; substitui o [ADR-0006](0006-isolation-forest-modelo.md)
+- **Status:** substituído pelo [ADR-0008](0008-finalistas-pela-validacao.md) (substituía o [ADR-0006](0006-isolation-forest-modelo.md))
 - **Data:** 2026-11-16
 - **PR:** https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/pull/1
 

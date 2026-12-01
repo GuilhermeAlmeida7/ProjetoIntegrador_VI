@@ -16,7 +16,7 @@ práticas de Clean Code e os padrões GoF aplicados no projeto.
 | [6. GoF](6-gof.md) | Adapter, Strategy e Facade |
 | [7. Transversal](7-transversal.md) | Observabilidade (livro, 18.5) |
 | [8. Conclusão](8-conclusao.md) | Balanço e referências |
-| [ADRs](../adrs/) | Decisões de arquitetura (0001 a 0007) |
+| [ADRs](../adrs/) | Decisões de arquitetura (0001 a 0008) |
 | [Diagramas](../diagrams/) | Fontes Mermaid (C4, sequência, classes) |
 
 A documentação original do projeto (modelo, métricas, experimentos de ML) está em
