@@ -48,9 +48,9 @@ o pré-processamento.
 ## 2.4 Trade-off assumido
 
 Para ganhar **correção e menos falsos alarmes** (2.1), o grupo escolheu o **LOF** em vez do
-Isolation Forest ([ADR-0007](../adrs/0007-lof-modelo.md)), aceitando **maior latência** e um
+Isolation Forest ([ADR-0007](../adrs/0007-lof-modelo.md) e [ADR-0008](../adrs/0008-finalistas-pela-validacao.md)), aceitando **maior latência** e um
 modelo que guarda os dados de treino. O Isolation Forest seria mais rápido e mais leve, mas teve
-AUPRC de 0,519 contra 0,665 do LOF no conjunto de apresentação.
+AUPRC de 0,580 contra 0,664 do LOF no conjunto de apresentação, com 40 falsos alarmes a mais.
 
 Para ganhar **modificabilidade** (2.2), aceitamos **mais arquivos e uma indireção a mais**: a
 porta e o adaptador em vez de a view chamar o scikit-learn direto. Uma chamada direta teria

@@ -4,7 +4,8 @@
 
 - A **porta e o adaptador** pagaram o custo: trocar o modelo de Isolation Forest para LOF
   ([ADR-0006](../adrs/0006-isolation-forest-modelo.md) → [ADR-0007](../adrs/0007-lof-modelo.md))
-  não tocou na tela, porque os dois algoritmos atendem a mesma porta.
+  não tocou na tela, porque os dois algoritmos atendem a mesma porta. O retreino do
+  [ADR-0008](../adrs/0008-finalistas-pela-validacao.md), que trocou as colunas do modelo, também não.
 - Escrever a decisão como **Strategy** deu de graça a análise por orçamento de revisão
   (`python manage.py analise_limite`), que mostra quantas fraudes a equipe pega para cada fatia
   de transações revisadas.
@@ -16,6 +17,10 @@
 - A primeira comparação de modelos usou os **parâmetros padrão** do scikit-learn e concluiu
   errado (Isolation Forest venceria). Ajustar o número de vizinhos do LOF e remover duplicadas
   inverteu o resultado — a causa da substituição do [ADR-0006](../adrs/0006-isolation-forest-modelo.md).
+- A **grade de seleção de colunas** foi completada depois de o conjunto de apresentação já ter
+  sido usado uma vez. O resultado do LOF quase não mudou (0,665 → 0,664), mas a apresentação deixou
+  de ser totalmente inédita para essa escolha. Está declarado no notebook e no
+  [ADR-0008](../adrs/0008-finalistas-pela-validacao.md).
 - O **PCA de Time/Amount** com só duas colunas quase não muda o resultado (as componentes
   explicam 50,6% e 49,4% da variância); na prática equivale a padronizar. Manteve-se pelo padrão
   pedido, mas é um passo de efeito pequeno.
