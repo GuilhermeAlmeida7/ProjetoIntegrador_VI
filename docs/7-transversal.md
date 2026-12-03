@@ -16,8 +16,8 @@ painel ainda mostra o desempenho do modelo (precision, recall, AUPRC) para a an�
 - **Métrica de latência:** o tempo de cada pontuação é medido e devolvido no campo `tempoMs`
   ([`api_transacao`](https://github.com/GuilhermeAlmeida7/ProjetoIntegrador_VI/blob/80a8efe87ca3f6e723e663f8e91345cb5cfab0ac/monitor/views.py#L127-L145)), e aparece na tela.
 - **Métricas do modelo:** precision, recall, F1, AUPRC e ROC AUC do conjunto de apresentação,
-  lidas de `resultados/avaliacao_final.csv` e mostradas no painel
-  ([`_ler_metricas`](../monitor/views.py)).
+  lidas de `resultados/painel.json` e mostradas no painel
+  ([`_carregar_dados_painel`](../monitor/views.py)).
 
 Exemplo de linha de log:
 

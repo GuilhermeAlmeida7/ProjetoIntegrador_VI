@@ -8,12 +8,12 @@
 - saude: health check para observabilidade (18.5).
 """
 
-import csv
 import json
 import logging
 import math
 import random
 import time
+from functools import lru_cache
 
 import pandas as pd
 from django.http import FileResponse, Http404, JsonResponse
@@ -38,40 +38,25 @@ GRAFICOS = {
     "valor_por_classe.png": "Valor das transações normais e das fraudes",
 }
 
-METRICAS = [
-    ("precision", "Precision"),
-    ("recall", "Recall"),
-    ("f1", "F1"),
-    ("jaccard", "Jaccard"),
-    ("auprc", "AUPRC"),
-    ("roc_auc", "ROC AUC"),
-    ("acuracia", "Acurácia"),
-]
+AVISO_SEM_PAINEL = "Rode o notebook 03 para gerar resultados/painel.json"
 
 
-def _numero(valor, casas=3):
-    return f"{float(valor):.{casas}f}".replace(".", ",")
+@lru_cache(maxsize=1)
+def _ler_json(caminho, modificado_em):
+    """Lê o JSON uma vez; `modificado_em` invalida o cache quando o arquivo muda."""
+    return json.loads(caminho.read_text(encoding="utf-8"))
 
 
-def _ler_metricas(nome_escolhido):
-    caminho = PASTA_RESULTADOS / "avaliacao_final.csv"
-    if not caminho.exists():
+def _carregar_dados_painel():
+    """Números da aba Resultados, gerados pelo notebook 03 (None se não houver arquivo válido)."""
+    caminho = PASTA_RESULTADOS / "painel.json"
+    try:
+        return _ler_json(caminho, caminho.stat().st_mtime_ns)
+    except FileNotFoundError:
         return None
-    with open(caminho, encoding="utf-8") as arquivo:
-        linhas = list(csv.DictReader(arquivo))
-    modelos = []
-    for linha in linhas:
-        modelos.append(
-            {
-                "nome": linha["modelo"],
-                "escolhido": linha["modelo"] == nome_escolhido,
-                "valores": [_numero(linha[chave]) for chave, _ in METRICAS],
-                "fraudes_pegas": linha.get("fraudes pegas", ""),
-                "falsos_alarmes": linha.get("falsos alarmes", ""),
-                "valor_pego": _numero(linha.get("% do valor fraudado pego", 0), 1) + "%",
-            }
-        )
-    return {"cabecalho": [rotulo for _, rotulo in METRICAS], "modelos": modelos}
+    except ValueError:
+        logger.warning("resultados/painel.json invalido")
+        return None
 
 
 def _hora(segundos):
@@ -113,12 +98,8 @@ def painel(request):
         "nome_modelo": nome,
         "colunas": pacote["colunas"],
         "config": config,
-        "metricas": _ler_metricas(nome),
-        "graficos": [
-            (arquivo, legenda)
-            for arquivo, legenda in GRAFICOS.items()
-            if (PASTA_RESULTADOS / arquivo).exists()
-        ],
+        "dados": _carregar_dados_painel(),
+        "aviso_sem_painel": AVISO_SEM_PAINEL,
     }
     return render(request, "monitor/painel.html", contexto)
 

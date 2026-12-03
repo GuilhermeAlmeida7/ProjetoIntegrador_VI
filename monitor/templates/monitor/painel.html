@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VigIA — Central de Auditoria & Resultados</title>
-  <link rel="stylesheet" href="{% static 'monitor/painel.css' %}?v=10">
+  <link rel="stylesheet" href="{% static 'monitor/painel.css' %}?v=11">
   <script>
     /* Aplica o tema salvo antes da pintura, para não piscar o tema escuro. */
     try { if (localStorage.getItem("vigia-tema") === "claro") document.documentElement.dataset.tema = "claro"; } catch (e) {}
@@ -182,77 +182,82 @@
 
   <!-- ============================== RESULTADOS ============================== -->
   <section id="aba-resultados" class="aba" role="tabpanel" hidden>
+    {% if not dados %}
+    <div class="cartao aviso-erro">
+      <h2>Resultados indisponíveis</h2>
+      <p>{{ aviso_sem_painel }}</p>
+    </div>
+    {% else %}
+    <!-- Todos os números abaixo são preenchidos pelo painel.js a partir de resultados/painel.json -->
     <!-- Topo: Cards de Destaque Executivo -->
     <div class="grid-resultados-topo">
       <div class="kpi-resultado-card destaque">
-        <span class="res-card-titulo">AUPRC · {{ nome_modelo }}</span>
-        <span class="res-card-valor ciano">0,665</span>
-        <span class="res-card-sub">+0,146 vs Isolation Forest (0,519)</span>
+        <span class="res-card-titulo">AUPRC · <span data-campo="principal.nome"></span></span>
+        <span class="res-card-valor ciano" data-campo="principal.auprc" data-formato="metrica"></span>
+        <span class="res-card-sub"><span data-campo="diferenca_auprc" data-formato="diferenca"></span> vs <span data-campo="outro.nome"></span> (<span data-campo="outro.auprc" data-formato="metrica"></span>)</span>
       </div>
       <div class="kpi-resultado-card">
         <span class="res-card-titulo">Recall</span>
-        <span class="res-card-valor">0,768</span>
-        <span class="res-card-sub">IF 0,758</span>
+        <span class="res-card-valor" data-campo="principal.recall" data-formato="metrica"></span>
+        <span class="res-card-sub"><span data-campo="outro.sigla"></span> <span data-campo="outro.recall" data-formato="metrica"></span></span>
       </div>
       <div class="kpi-resultado-card">
         <span class="res-card-titulo">Precision</span>
-        <span class="res-card-valor">0,468</span>
-        <span class="res-card-sub">IF 0,377</span>
+        <span class="res-card-valor" data-campo="principal.precision" data-formato="metrica"></span>
+        <span class="res-card-sub"><span data-campo="outro.sigla"></span> <span data-campo="outro.precision" data-formato="metrica"></span></span>
       </div>
       <div class="kpi-resultado-card">
         <span class="res-card-titulo">F1 Score</span>
-        <span class="res-card-valor">0,582</span>
-        <span class="res-card-sub">IF 0,503</span>
+        <span class="res-card-valor" data-campo="principal.f1" data-formato="metrica"></span>
+        <span class="res-card-sub"><span data-campo="outro.sigla"></span> <span data-campo="outro.f1" data-formato="metrica"></span></span>
       </div>
     </div>
 
     <!-- Comparativo Visual dos Modelos -->
     <div class="grid-modelos-comparacao">
-      <!-- LOF -->
       <div class="modelo-card-exec">
         <div class="modelo-titulo-exec">
-          <span>LOF · em uso</span>
+          <span><span data-campo="principal.nome"></span> · em uso</span>
           <span class="etiqueta">Principal</span>
         </div>
-        <span class="cartao-sub">95 fraudes reais · cada quadrado é uma fraude</span>
-        <div class="grid-fraudes-visual" id="grid-fraudes-lof"></div>
+        <span class="cartao-sub"><span data-campo="principal.total_fraudes" data-formato="inteiro"></span> fraudes reais · cada quadrado é uma fraude</span>
+        <div class="grid-fraudes-visual" data-grid-fraudes="principal"></div>
         <div style="display:flex; justify-content:space-between; font-size:11px; font-family:var(--fonte-mono);">
-          <span style="color:var(--verde-protegido);">73 capturadas</span>
-          <span style="color:var(--texto-suave);">22 escaparam</span>
+          <span style="color:var(--verde-protegido);"><span data-campo="principal.fraudes_pegas" data-formato="inteiro"></span> capturadas</span>
+          <span style="color:var(--texto-suave);"><span data-campo="principal.matriz.fn" data-formato="inteiro"></span> escaparam</span>
         </div>
         <div style="margin-top:8px;">
-          <span class="res-card-titulo">Composição dos 156 Alertas</span>
+          <span class="res-card-titulo">Composição dos <span data-campo="principal.alertas" data-formato="inteiro"></span> Alertas</span>
           <div class="barra-proporcao">
-            <div class="barra-segmento-fraude" style="width: 46.8%;"></div>
-            <div class="barra-segmento-alarme" style="width: 53.2%;"></div>
+            <div class="barra-segmento-fraude" data-largura="principal.pct_fraudes"></div>
+            <div class="barra-segmento-alarme" data-largura="principal.pct_alarmes"></div>
           </div>
           <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--texto-suave); font-family:var(--fonte-mono);">
-            <span>73 fraudes</span>
-            <span>83 falsos alarmes</span>
+            <span><span data-campo="principal.fraudes_pegas" data-formato="inteiro"></span> fraudes</span>
+            <span><span data-campo="principal.falsos_alarmes" data-formato="inteiro"></span> falsos alarmes</span>
           </div>
         </div>
       </div>
 
-      <!-- Isolation Forest -->
       <div class="modelo-card-exec">
         <div class="modelo-titulo-exec">
-          <span>Isolation Forest</span>
+          <span><span data-campo="outro.nome"></span></span>
         </div>
-        <span class="cartao-sub">95 fraudes reais · cada quadrado é uma fraude</span>
-        <div class="grid-fraudes-visual" id="grid-fraudes-if"></div>
+        <span class="cartao-sub"><span data-campo="outro.total_fraudes" data-formato="inteiro"></span> fraudes reais · cada quadrado é uma fraude</span>
+        <div class="grid-fraudes-visual" data-grid-fraudes="outro"></div>
         <div style="display:flex; justify-content:space-between; font-size:11px; font-family:var(--fonte-mono);">
-          <span style="color:var(--verde-protegido);">72 capturadas</span>
-          <span style="color:var(--texto-suave);">23 escaparam</span>
+          <span style="color:var(--verde-protegido);"><span data-campo="outro.fraudes_pegas" data-formato="inteiro"></span> capturadas</span>
+          <span style="color:var(--texto-suave);"><span data-campo="outro.matriz.fn" data-formato="inteiro"></span> escaparam</span>
         </div>
         <div style="margin-top:8px;">
-          <span class="res-card-titulo">Composição dos 191 Alertas</span>
+          <span class="res-card-titulo">Composição dos <span data-campo="outro.alertas" data-formato="inteiro"></span> Alertas</span>
           <div class="barra-proporcao">
-            <div class="barra-segmento-fraude" style="width: 37.7%;"></div>
-            <div class="barra-segmento-alarme" style="width: 62.3%;"></div>
+            <div class="barra-segmento-fraude" data-largura="outro.pct_fraudes"></div>
+            <div class="barra-segmento-alarme" data-largura="outro.pct_alarmes"></div>
           </div>
           <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--texto-suave); font-family:var(--fonte-mono);">
-            <span>72 fraudes</span>
-            <span>119 falsos alarmes</span>
+            <span><span data-campo="outro.fraudes_pegas" data-formato="inteiro"></span> fraudes</span>
+            <span><span data-campo="outro.falsos_alarmes" data-formato="inteiro"></span> falsos alarmes</span>
           </div>
         </div>
       </div>
@@ -265,22 +270,22 @@
         <div class="metricas-lista-outras" style="margin-top:6px;">
           <div class="metrica-linha-item">
             <span>Jaccard</span>
-            <span><strong>0,410</strong> &nbsp;·&nbsp; IF 0,336</span>
+            <span><strong data-campo="principal.jaccard" data-formato="metrica"></strong> &nbsp;·&nbsp; <span data-campo="outro.sigla"></span> <span data-campo="outro.jaccard" data-formato="metrica"></span></span>
           </div>
           <div class="metrica-linha-item">
             <span>ROC AUC</span>
-            <span><strong>0,930</strong> &nbsp;·&nbsp; IF 0,937</span>
+            <span><strong data-campo="principal.roc_auc" data-formato="metrica"></strong> &nbsp;·&nbsp; <span data-campo="outro.sigla"></span> <span data-campo="outro.roc_auc" data-formato="metrica"></span></span>
           </div>
           <div class="metrica-linha-item">
             <span>Acurácia</span>
-            <span><strong>0,998</strong> &nbsp;·&nbsp; IF 0,997</span>
+            <span><strong data-campo="principal.acuracia" data-formato="metrica"></strong> &nbsp;·&nbsp; <span data-campo="outro.sigla"></span> <span data-campo="outro.acuracia" data-formato="metrica"></span></span>
           </div>
           <div class="metrica-linha-item">
             <span>Valor Pego</span>
-            <span style="color:var(--verde-protegido);"><strong>74,3%</strong> &nbsp;·&nbsp; IF 72,6%</span>
+            <span style="color:var(--verde-protegido);"><strong data-campo="principal.pct_valor_pego" data-formato="pct1"></strong> &nbsp;·&nbsp; <span data-campo="outro.sigla"></span> <span data-campo="outro.pct_valor_pego" data-formato="pct1"></span></span>
           </div>
         </div>
-        <p class="cartao-sub" style="margin-top:auto;">Com apenas 0,17% de fraudes na base real, a AUPRC é o indicador principal de desempenho.</p>
+        <p class="cartao-sub" style="margin-top:auto;">Com apenas <span data-campo="base.pct_fraude" data-formato="pct2"></span> de fraudes na base, a AUPRC é o indicador principal de desempenho.</p>
       </div>
     </div>
 
@@ -307,26 +312,7 @@
           <h2>Matrizes de confusão</h2>
           <span class="cartao-sub">Dois modelos no conjunto de apresentação</span>
         </div>
-        <div class="matrizes-grid-visual">
-          <div class="matriz-bloco">
-            <span class="matriz-titulo">ISOLATION FOREST</span>
-            <div class="matriz-quadros">
-              <div class="m-quadro neg"><span class="m-val">56.532</span><span class="m-lbl">verdadeiro negativo</span></div>
-              <div class="m-quadro alarme"><span class="m-val">119</span><span class="m-lbl">falso alarme</span></div>
-              <div class="m-quadro perdida"><span class="m-val">23</span><span class="m-lbl">fraude perdida</span></div>
-              <div class="m-quadro capturada"><span class="m-val">72</span><span class="m-lbl">fraude capturada</span></div>
-            </div>
-          </div>
-          <div class="matriz-bloco">
-            <span class="matriz-titulo">LOF</span>
-            <div class="matriz-quadros">
-              <div class="m-quadro neg"><span class="m-val">56.568</span><span class="m-lbl">verdadeiro negativo</span></div>
-              <div class="m-quadro alarme"><span class="m-val">83</span><span class="m-lbl">falso alarme</span></div>
-              <div class="m-quadro perdida"><span class="m-val">22</span><span class="m-lbl">fraude perdida</span></div>
-              <div class="m-quadro capturada"><span class="m-val">73</span><span class="m-lbl">fraude capturada</span></div>
-            </div>
-          </div>
-        </div>
+        <div class="matrizes-grid-visual" id="matrizes-confusao"></div>
         <span class="cartao-sub" style="margin-top:6px;">Linhas: classe real (normal, fraude) · colunas: previsto (normal, fraude)</span>
       </div>
 
@@ -341,7 +327,7 @@
       <div class="cartao-grafico-item grafico-clicavel" data-titulo="Recall: Fraudes Pegas vs Transações Revisadas">
         <div class="cartao-cabecalho">
           <h2>Recall: fraudes pegas <span class="hint-zoom"></span></h2>
-          <span class="cartao-sub">Conforme a fatia de transações revisadas</span>
+          <span class="cartao-sub">Validação · conforme a fatia de transações revisadas</span>
         </div>
         <div class="box-canvas"><canvas id="chart-recall-fatia"></canvas></div>
       </div>
@@ -349,7 +335,7 @@
       <div class="cartao-grafico-item grafico-clicavel" data-titulo="Precision: Alertas que Eram Fraude">
         <div class="cartao-cabecalho">
           <h2>Precision: alertas que eram fraude <span class="hint-zoom"></span></h2>
-          <span class="cartao-sub">Conforme a fatia de transações revisadas</span>
+          <span class="cartao-sub">Validação · conforme a fatia de transações revisadas</span>
         </div>
         <div class="box-canvas"><canvas id="chart-precision-fatia"></canvas></div>
       </div>
@@ -373,11 +359,12 @@
       <div class="cartao-grafico-item grafico-clicavel" data-titulo="Taxa de Fraude por Hora do Dia">
         <div class="cartao-cabecalho">
           <h2>Taxa de fraude por hora do dia <span class="hint-zoom"></span></h2>
-          <span class="cartao-sub">% de fraude · picos às 2h e às 4h</span>
+          <span class="cartao-sub">% de fraude · picos: <span data-campo="picos_hora"></span></span>
         </div>
         <div class="box-canvas"><canvas id="chart-taxa-hora"></canvas></div>
       </div>
     </div>
+    {% endif %}
   </section>
 {% endif %}
 </main>
@@ -418,8 +405,9 @@
 
 {% if not erro %}
 {{ config|json_script:"config" }}
+{% if dados %}{{ dados|json_script:"dados-painel" }}{% endif %}
 <script src="{% static 'monitor/chart.umd.js' %}"></script>
-<script src="{% static 'monitor/painel.js' %}?v=10"></script>
+<script src="{% static 'monitor/painel.js' %}?v=11"></script>
 {% endif %}
 </body>
 </html>

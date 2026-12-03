@@ -6,7 +6,7 @@ Tela de demonstração do modelo de detecção de fraudes, feita como um app Dja
 
 - **Ao vivo:** simula transações chegando uma a uma. Cada transação é enviada ao modelo, que devolve o score na hora. Mostra o feed, os contadores (fraudes pegas, fraudes que passaram, falsos alarmes, valor protegido) e o gráfico do score com a linha do limite. O limite pode ser ajustado e os contadores são recalculados na hora.
 - **Testar transação:** sorteia uma fraude ou uma transação normal e permite mexer nas colunas que o modelo usa, para ver o score mudar.
-- **Resultados do modelo:** tabela da avaliação final e os gráficos gerados pelo notebook.
+- **Resultados do modelo:** métricas, matrizes de confusão e gráficos, todos lidos de `resultados/painel.json`.
 
 Funciona sem internet: o Chart.js está incluído em `monitor/static/monitor/`.
 
@@ -27,9 +27,12 @@ Abra http://127.0.0.1:8000/ no navegador.
 | --- | --- |
 | `modelos/modelo_fraude.joblib` | 12. Salvando o modelo |
 | `demo/transacoes_demo.csv` | célula da demo, no fim da seção 12 |
-| `resultados/*.png` e `resultados/avaliacao_final.csv` | gerados ao longo do notebook |
+| `resultados/painel.json` | 16. Exportando para o painel |
+| `resultados/*.csv` e `resultados/*.png` | gerados ao longo do notebook |
 
-Se o modelo não estiver na pasta, a página mostra uma mensagem dizendo como gerá-lo.
+Se o modelo não estiver na pasta, a página mostra uma mensagem dizendo como gerá-lo. Se faltar só o `painel.json`, o aviso aparece apenas na aba Resultados.
+
+Para atualizar tudo, siga [Como atualizar o modelo e os resultados](../README.md#como-atualizar-o-modelo-e-os-resultados).
 
 **Importante:** o modelo precisa ser carregado com as mesmas versões de Python e scikit-learn usadas para salvá-lo (veja o `requirements.txt`). Com versões diferentes, o `joblib.load` pode falhar.
 

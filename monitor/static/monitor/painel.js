@@ -32,24 +32,68 @@
     });
   });
 
-  // ---------------------------------------------------------------- Grid 95 Fraudes
-  function renderizarGridsFraudes() {
-    const containerLOF = $("grid-fraudes-lof");
-    const containerIF = $("grid-fraudes-if");
+  // ---------------------------------------------------------------- Resultados (resultados/painel.json)
+  const elDados = $("dados-painel");
+  const dados = elDados ? JSON.parse(elDados.textContent) : null;
 
-    if (containerLOF) {
-      let htmlLOF = "";
-      for (let i = 0; i < 73; i++) htmlLOF += '<div class="fraude-quadrado capturada" title="Fraude capturada"></div>';
-      for (let i = 0; i < 22; i++) htmlLOF += '<div class="fraude-quadrado escapou" title="Fraude escapou"></div>';
-      containerLOF.innerHTML = htmlLOF;
-    }
+  const fmtCasas = (n, casas) => n.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  const FORMATOS = {
+    inteiro: fmtInt,
+    metrica: fmtScore,
+    diferenca: (n) => (n >= 0 ? "+" : "−") + fmtScore(Math.abs(n)),
+    pct1: (n) => fmtCasas(n, 1) + "%",
+    pct2: (n) => fmtCasas(n, 2) + "%",
+  };
+  const SIGLAS = { "Isolation Forest": "IF" };
 
-    if (containerIF) {
-      let htmlIF = "";
-      for (let i = 0; i < 72; i++) htmlIF += '<div class="fraude-quadrado capturada" title="Fraude capturada"></div>';
-      for (let i = 0; i < 23; i++) htmlIF += '<div class="fraude-quadrado escapou" title="Fraude escapou"></div>';
-      containerIF.innerHTML = htmlIF;
-    }
+  // Junta o JSON do notebook com os valores derivados que a tela mostra.
+  function montarVisao() {
+    const nomePrincipal = dados.modelo_final.nome;
+    const nomeOutro = Object.keys(dados.modelos).find((n) => n !== nomePrincipal);
+    const resumo = (nome) => {
+      const m = dados.modelos[nome];
+      const pctFraudes = m.alertas ? (m.fraudes_pegas / m.alertas) * 100 : 0;
+      return {
+        ...m, nome, sigla: SIGLAS[nome] || nome,
+        pct_fraudes: pctFraudes, pct_alarmes: m.alertas ? 100 - pctFraudes : 0,
+      };
+    };
+    const principal = resumo(nomePrincipal);
+    const outro = resumo(nomeOutro);
+    const picos = [...dados.horario].sort((a, b) => b.taxa_fraude_pct - a.taxa_fraude_pct).slice(0, 2);
+    return {
+      principal, outro,
+      diferenca_auprc: principal.auprc - outro.auprc,
+      base: { pct_fraude: (dados.base.fraudes / dados.base.transacoes) * 100 },
+      picos_hora: picos.map((h) => `${h.hora}h`).join(" e "),
+    };
+  }
+
+  function preencherResultados() {
+    const visao = montarVisao();
+    const valor = (caminho) => caminho.split(".").reduce((o, chave) => o[chave], visao);
+
+    document.querySelectorAll("[data-campo]").forEach((el) => {
+      const formatar = FORMATOS[el.dataset.formato] || String;
+      el.textContent = formatar(valor(el.dataset.campo));
+    });
+    document.querySelectorAll("[data-largura]").forEach((el) => {
+      el.style.width = valor(el.dataset.largura) + "%";
+    });
+    document.querySelectorAll("[data-grid-fraudes]").forEach((el) => {
+      const m = valor(el.dataset.gridFraudes);
+      el.innerHTML =
+        '<div class="fraude-quadrado capturada" title="Fraude capturada"></div>'.repeat(m.matriz.tp) +
+        '<div class="fraude-quadrado escapou" title="Fraude escapou"></div>'.repeat(m.matriz.fn);
+    });
+
+    const quadro = (classe, n, rotulo) =>
+      `<div class="m-quadro ${classe}"><span class="m-val">${fmtInt(n)}</span><span class="m-lbl">${rotulo}</span></div>`;
+    $("matrizes-confusao").innerHTML = [visao.outro, visao.principal].map(({ nome, matriz }) =>
+      `<div class="matriz-bloco"><span class="matriz-titulo">${nome.toUpperCase()}</span><div class="matriz-quadros">` +
+      quadro("neg", matriz.tn, "verdadeiro negativo") + quadro("alarme", matriz.fp, "falso alarme") +
+      quadro("perdida", matriz.fn, "fraude perdida") + quadro("capturada", matriz.tp, "fraude capturada") +
+      "</div></div>").join("");
   }
 
   // ---------------------------------------------------------------- Limite
@@ -326,161 +370,161 @@
   if ($("btn-sortear-normal-sim")) $("btn-sortear-normal-sim").addEventListener("click", () => sortearSimulador(0));
 
   // ---------------------------------------------------------------- Renderização e Lightbox de Gráficos Nativos
-  let instanciasCharts = {};
+  let construtores = {};  // id do canvas -> função que devolve uma configuração nova
   let graficosAtivos = [];
   let chartModalInstancia = null;
   let chartModalId = null;
 
-  // (Re)cria todos os gráficos com as cores do tema atual.
-  function criarGraficos() {
-    graficosAtivos.forEach((g) => g.destroy());
-    graficosAtivos = [];
-    instanciasCharts = {};
-    const registrar = (alvo, cfg) => graficosAtivos.push(new Chart(alvo, cfg));
-
+  // Configurações dos gráficos, com os dados do notebook e as cores do tema atual.
+  function montarConstrutores() {
     const c = {
       eixo: cor("--texto-suave"), grade: cor("--cartao-borda"), tooltipFundo: cor("--topo-fundo"),
       tooltipTitulo: cor("--texto-forte"), ciano: cor("--ciano"), roxo: cor("--roxo-accent"),
       rosa: cor("--rosa-fraude"), neutro: cor("--texto-mutado"), apagado: cor("--trilho"),
     };
-    const optionsDefaults = {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { labels: { color: c.eixo, font: { family: "sans-serif", size: 11 } } },
-        tooltip: { backgroundColor: c.tooltipFundo, titleColor: c.tooltipTitulo, bodyColor: c.eixo, borderColor: c.grade, borderWidth: 1 }
-      },
-      scales: {
-        x: { ticks: { color: c.eixo, font: { size: 10 } }, grid: { color: c.grade } },
-        y: { ticks: { color: c.eixo, font: { size: 10 } }, grid: { color: c.grade } }
-      }
+    const ESTILOS = { "LOF": { cor: c.ciano, traco: [] }, "Isolation Forest": { cor: c.roxo, traco: [4, 4] } };
+    const nomes = Object.keys(ESTILOS).filter((n) => dados.modelos[n]);
+
+    const opcoes = (tituloX, tituloY, extra = {}) => {
+      const eixo = (titulo, cfg) => ({
+        ticks: { color: c.eixo, font: { size: 10 } }, grid: { color: c.grade },
+        title: { display: Boolean(titulo), text: titulo, color: c.eixo, font: { size: 10 } }, ...cfg,
+      });
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        locale: "pt-BR",
+        indexAxis: extra.indexAxis || "x",
+        interaction: { mode: "nearest", intersect: false },
+        plugins: {
+          legend: { labels: { color: c.eixo, font: { family: "sans-serif", size: 11 } } },
+          tooltip: {
+            backgroundColor: c.tooltipFundo, titleColor: c.tooltipTitulo, bodyColor: c.eixo,
+            borderColor: c.grade, borderWidth: 1, callbacks: extra.tooltip || {},
+          },
+        },
+        scales: { x: eixo(tituloX, extra.x), y: eixo(tituloY, extra.y) },
+      };
     };
+    const linha = (nome, label, pontos, raio) => ({
+      label, data: pontos, borderColor: ESTILOS[nome].cor, backgroundColor: ESTILOS[nome].cor,
+      borderWidth: 2, borderDash: ESTILOS[nome].traco, pointRadius: raio, tension: 0,
+    });
+    const referencia = (pontos) => ({
+      label: "Aleatório", data: pontos, borderColor: c.neutro, backgroundColor: c.neutro,
+      borderWidth: 1, borderDash: [2, 2], pointRadius: 0,
+    });
+    const pares = (xs, ys) => xs.map((x, i) => ({ x, y: ys[i] }));
+    const unitario = { type: "linear", min: 0, max: 1 };
+    const unitarioY = { min: 0, max: 1 };
 
-    if ($("chart-roc")) {
-      instanciasCharts["chart-roc"] = {
-        type: "line",
-        data: {
-          labels: [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0],
-          datasets: [
-            { label: "LOF (ROC AUC 0,930)", data: [0, 0.82, 0.88, 0.92, 0.95, 0.97, 1.0], borderColor: c.ciano, borderWidth: 2, tension: 0.3 },
-            { label: "Isolation Forest (0,937)", data: [0, 0.79, 0.85, 0.91, 0.94, 0.96, 1.0], borderColor: c.roxo, borderWidth: 2, borderDash: [4, 4], tension: 0.3 },
-            { label: "Aleatório", data: [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0], borderColor: c.neutro, borderWidth: 1, borderDash: [2, 2] }
-          ]
+    const curva = (tipo, chaveX, chaveY, metrica, rotulo, tituloX, tituloY, base) => () => ({
+      type: "line",
+      data: {
+        datasets: [
+          ...nomes.map((n) => linha(n, `${n} (${rotulo} ${fmtScore(dados.modelos[n][metrica])})`,
+            pares(dados.curvas[n][tipo][chaveX], dados.curvas[n][tipo][chaveY]), 0)),
+          referencia(base),
+        ],
+      },
+      options: opcoes(tituloX, tituloY, {
+        x: unitario, y: unitarioY,
+        tooltip: {
+          title: () => "",
+          label: (t) => `${t.dataset.label}: (${fmtScore(t.parsed.x)}; ${fmtScore(t.parsed.y)})`,
         },
-        options: optionsDefaults
-      };
-      registrar($("chart-roc"), instanciasCharts["chart-roc"]);
-    }
+      }),
+    });
 
-    if ($("chart-pr")) {
-      instanciasCharts["chart-pr"] = {
-        type: "line",
-        data: {
-          labels: [0, 0.2, 0.4, 0.6, 0.76, 0.8, 1.0],
-          datasets: [
-            { label: "LOF (AUPRC 0,665)", data: [1.0, 0.76, 0.74, 0.77, 0.76, 0.05, 0.02], borderColor: c.ciano, borderWidth: 2.5, tension: 0.2 },
-            { label: "Isolation Forest (0,519)", data: [1.0, 0.62, 0.58, 0.55, 0.50, 0.03, 0.01], borderColor: c.roxo, borderWidth: 2, borderDash: [4, 4], tension: 0.2 }
-          ]
+    // Taxa de fraude do conjunto de apresentação: o que um modelo aleatório teria de precision.
+    const m = dados.modelos[nomes[0]].matriz;
+    const baseFraude = (m.tp + m.fn) / (m.tn + m.fp + m.fn + m.tp);
+
+    const pctFatias = [...new Set(dados.fatias.map((f) => f.pct_revisado))].sort((a, b) => a - b);
+    const porFatia = (metrica, tituloY) => () => ({
+      type: "line",
+      data: {
+        labels: pctFatias.map((p) => p.toLocaleString("pt-BR") + "%"),
+        datasets: nomes.map((n) => linha(n, n, pctFatias.map((p) => {
+          const f = dados.fatias.find((x) => x.modelo === n && x.pct_revisado === p);
+          return f ? f[metrica] : null;
+        }), 3)),
+      },
+      options: opcoes("% das transações revisadas", tituloY, {
+        y: unitarioY,
+        tooltip: {
+          label: (t) => {
+            const f = dados.fatias.find((x) => x.modelo === t.dataset.label && x.pct_revisado === pctFatias[t.dataIndex]);
+            return `${t.dataset.label}: ${fmtScore(t.parsed.y)} (${fmtInt(f.fraudes_pegas)} fraudes pegas)`;
+          },
         },
-        options: optionsDefaults
-      };
-      registrar($("chart-pr"), instanciasCharts["chart-pr"]);
-    }
+      }),
+    });
 
-    if ($("chart-subconjuntos")) {
-      instanciasCharts["chart-subconjuntos"] = {
+    const horas = dados.horario.map((h) => `${h.hora}h`);
+    const taxas = dados.horario.map((h) => h.taxa_fraude_pct);
+    const picos = [...taxas].sort((a, b) => b - a).slice(0, 2);
+
+    return {
+      "chart-roc": curva("roc", "fpr", "tpr", "roc_auc", "ROC AUC",
+        "Taxa de falsos positivos", "Recall", [{ x: 0, y: 0 }, { x: 1, y: 1 }]),
+      "chart-pr": curva("pr", "recall", "precision", "auprc", "AUPRC",
+        "Recall", "Precision", [{ x: 0, y: baseFraude }, { x: 1, y: baseFraude }]),
+      "chart-subconjuntos": () => ({
         type: "bar",
         data: {
-          labels: ["Sem seleção", "MI-5", "MI-10", "MI-15", "MI-20", "Corr-10", "Corr-15"],
-          datasets: [
-            { label: "Isolation Forest", data: [0.165, 0.678, 0.675, 0.448, 0.336, 0.699, 0.429], backgroundColor: c.roxo },
-            { label: "LOF", data: [0.642, 0.744, 0.754, 0.702, 0.708, 0.718, 0.724], backgroundColor: c.ciano }
-          ]
+          labels: dados.subconjuntos.map((s) => s.experimento),
+          datasets: nomes.map((n) => ({
+            label: n, data: dados.subconjuntos.map((s) => s[n]), backgroundColor: ESTILOS[n].cor,
+          })),
         },
-        options: { ...optionsDefaults, indexAxis: "y" }
-      };
-      registrar($("chart-subconjuntos"), instanciasCharts["chart-subconjuntos"]);
-    }
-
-    if ($("chart-recall-fatia")) {
-      instanciasCharts["chart-recall-fatia"] = {
-        type: "line",
-        data: {
-          labels: ["0,1%", "0,17%", "0,25%", "0,5%", "1%", "2%"],
-          datasets: [
-            { label: "LOF", data: [0.51, 0.77, 0.78, 0.79, 0.79, 0.81], borderColor: c.ciano, borderWidth: 2.5 },
-            { label: "Isolation Forest", data: [0.48, 0.75, 0.76, 0.77, 0.78, 0.80], borderColor: c.roxo, borderWidth: 2, borderDash: [4, 4] }
-          ]
-        },
-        options: optionsDefaults
-      };
-      registrar($("chart-recall-fatia"), instanciasCharts["chart-recall-fatia"]);
-    }
-
-    if ($("chart-precision-fatia")) {
-      instanciasCharts["chart-precision-fatia"] = {
-        type: "line",
-        data: {
-          labels: ["0,1%", "0,17%", "0,25%", "0,5%", "1%", "2%"],
-          datasets: [
-            { label: "LOF", data: [0.84, 0.77, 0.56, 0.31, 0.16, 0.08], borderColor: c.ciano, borderWidth: 2.5 },
-            { label: "Isolation Forest", data: [0.80, 0.66, 0.52, 0.28, 0.14, 0.07], borderColor: c.roxo, borderWidth: 2, borderDash: [4, 4] }
-          ]
-        },
-        options: optionsDefaults
-      };
-      registrar($("chart-precision-fatia"), instanciasCharts["chart-precision-fatia"]);
-    }
-
-    if ($("chart-info-mutua")) {
-      const cols = ["V17", "V14", "V10", "V12", "V11", "V16", "V3", "V4", "V9", "V18", "V7", "V2", "V21", "V27", "V6", "V5", "V1", "V28", "V8", "V19"];
-      const vals = [0.0082, 0.0079, 0.0075, 0.0071, 0.0068, 0.0065, 0.0061, 0.0058, 0.0054, 0.0051, 0.0048, 0.0042, 0.0039, 0.0035, 0.0031, 0.0028, 0.0024, 0.0019, 0.0015, 0.0012];
-      const bgColors = cols.map((_, i) => i < 10 ? c.ciano : c.apagado);
-
-      instanciasCharts["chart-info-mutua"] = {
-        type: "bar",
-        data: { labels: cols, datasets: [{ label: "Informação Mútua", data: vals, backgroundColor: bgColors }] },
-        options: optionsDefaults
-      };
-      registrar($("chart-info-mutua"), instanciasCharts["chart-info-mutua"]);
-    }
-
-    if ($("chart-volume-hora")) {
-      instanciasCharts["chart-volume-hora"] = {
+        options: opcoes("AUPRC", "", {
+          indexAxis: "y", x: { min: 0 },
+          // autoSkip desligado: os nomes de todos os subconjuntos precisam aparecer.
+          y: { ticks: { color: c.eixo, font: { size: 10 }, autoSkip: false } },
+          tooltip: { label: (t) => `${t.dataset.label}: ${fmtScore(t.parsed.x)}` },
+        }),
+      }),
+      "chart-recall-fatia": porFatia("recall", "Recall"),
+      "chart-precision-fatia": porFatia("precision", "Precision"),
+      "chart-info-mutua": () => ({
         type: "bar",
         data: {
-          labels: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22],
-          datasets: [{ label: "Transações", data: [7500, 3100, 3200, 7100, 15400, 16500, 14800, 15500, 15800, 15200, 14800, 8200], backgroundColor: c.roxo }]
+          labels: dados.ranking.map((r) => r.coluna),
+          datasets: [{
+            label: "Informação mútua", data: dados.ranking.map((r) => r.info_mutua),
+            backgroundColor: dados.ranking.map((r) => (r.top10 ? c.ciano : c.apagado)),
+          }],
         },
-        options: optionsDefaults
-      };
-      registrar($("chart-volume-hora"), instanciasCharts["chart-volume-hora"]);
-    }
-
-    if ($("chart-taxa-hora")) {
-      instanciasCharts["chart-taxa-hora"] = {
+        options: opcoes("", "", { tooltip: { label: (t) => `Informação mútua: ${fmtCasas(t.parsed.y, 4)}` } }),
+      }),
+      "chart-volume-hora": () => ({
+        type: "bar",
+        data: { labels: horas, datasets: [{ label: "Transações", data: dados.horario.map((h) => h.transacoes), backgroundColor: c.roxo }] },
+        options: opcoes("", ""),
+      }),
+      "chart-taxa-hora": () => ({
         type: "bar",
         data: {
-          labels: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22],
-          datasets: [{ label: "% de Fraude", data: [0.15, 1.45, 1.02, 0.12, 0.31, 0.08, 0.30, 0.11, 0.12, 0.14, 0.11, 0.12], backgroundColor: [0.15, 1.45, 1.02].map(v => v > 0.8 ? c.rosa : c.ciano) }]
+          labels: horas,
+          datasets: [{ label: "% de fraude", data: taxas, backgroundColor: taxas.map((t) => (picos.includes(t) ? c.rosa : c.ciano)) }],
         },
-        options: optionsDefaults
-      };
-      registrar($("chart-taxa-hora"), instanciasCharts["chart-taxa-hora"]);
-    }
+        options: opcoes("", "", { tooltip: { label: (t) => `Fraude: ${fmtCasas(t.parsed.y, 2)}%` } }),
+      }),
+    };
+  }
 
+  // (Re)cria todos os gráficos com as cores do tema atual.
+  function criarGraficos() {
+    graficosAtivos.forEach((g) => g.destroy());
+    construtores = montarConstrutores();
+    graficosAtivos = Object.keys(construtores).map((id) => new Chart($(id), construtores[id]()));
   }
 
   function abrirGraficoNoModal(chartId) {
     if (chartModalInstancia) chartModalInstancia.destroy();
-    chartModalInstancia = null;
+    chartModalInstancia = construtores[chartId] ? new Chart($("modal-canvas"), construtores[chartId]()) : null;
     chartModalId = chartId;
-    const configOriginal = instanciasCharts[chartId];
-    if (configOriginal) {
-      const cfgCopia = JSON.parse(JSON.stringify(configOriginal));
-      cfgCopia.options.maintainAspectRatio = false;
-      chartModalInstancia = new Chart($("modal-canvas"), cfgCopia);
-    }
   }
 
   function configurarModal() {
@@ -515,14 +559,16 @@
   }
 
   window.addEventListener("resize", desenharRadar);
-  renderizarGridsFraudes();
-  criarGraficos();
-  configurarModal();
+  if (dados) {
+    preencherResultados();
+    criarGraficos();
+    configurarModal();
+  }
   definirLimite(config.limite);
 
   // Troca de tema: redesenha radar e gráficos com as novas cores.
   document.addEventListener("vigia:tema", () => {
-    criarGraficos();
+    if (dados) criarGraficos();
     if (chartModalId) abrirGraficoNoModal(chartModalId);
     desenharRadar();
   });

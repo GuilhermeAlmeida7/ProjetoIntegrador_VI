@@ -28,8 +28,21 @@ python manage.py runserver
 ```
 
 O painel abre em <http://localhost:8000>. O modelo já vem treinado em
-`modelos/modelo_fraude.joblib`; para regerá-lo, rode o notebook
-`notebooks/03_analise_completa.ipynb`.
+`modelos/modelo_fraude.joblib`.
+
+### Como atualizar o modelo e os resultados
+
+O notebook `notebooks/03_analise_completa.ipynb` é a única fonte dos números da aba
+"Resultados do modelo". Nenhum deles é digitado no HTML ou no JavaScript.
+
+1. Com o ambiente do `requirements.txt`, rode o notebook **inteiro**, a partir da pasta `notebooks/`
+   (leva alguns minutos).
+2. Ele grava `modelos/modelo_fraude.joblib`, `demo/transacoes_demo.csv` e a pasta `resultados/`
+   (CSVs, imagens e `painel.json`). Se rodou em outra máquina, copie **todos** esses arquivos juntos:
+   o modelo e o `painel.json` precisam ser da mesma execução.
+3. Reinicie o servidor, para carregar o modelo novo.
+
+Sem o `resultados/painel.json`, a aba mostra um aviso e o resto da tela continua funcionando.
 
 ### Endpoints
 

@@ -8,7 +8,7 @@ Como a tela funciona por dentro. Para rodar, veja o [README da raiz](../../READM
 Navegador (painel.js + Chart.js)
    │  fetch a cada tick / ao mexer nos controles
    ▼
-Django: monitor/views.py ──────────── resultados/*.png, avaliacao_final.csv
+Django: monitor/views.py ──────────── resultados/painel.json
    │
    ▼
 ml/pontuar.py
@@ -84,7 +84,13 @@ Serve para mostrar quais colunas pesam: numa fraude, levar `V14` ou `V17` em dir
 
 ### Aba "Resultados do modelo"
 
-Renderizada no servidor. A tabela vem de `resultados/avaliacao_final.csv` (com a linha do modelo escolhido destacada) e os gráficos da lista `GRAFICOS` em `views.py`.
+Todos os números e gráficos vêm de `resultados/painel.json`, gravado pela seção 16 do notebook 03. Nada é digitado no HTML ou no JavaScript.
+
+1. `views.py` lê o arquivo uma vez, guarda em memória e relê se ele mudar.
+2. O template repassa o conteúdo ao navegador com `json_script` (`id="dados-painel"`).
+3. `painel.js` preenche os elementos marcados com `data-campo` e monta os gráficos do Chart.js.
+
+O modelo em destaque é o `modelo_final.nome` do arquivo. Sem o arquivo, a aba mostra "Rode o notebook 03 para gerar resultados/painel.json". Veja [como atualizar](../../README.md#como-atualizar-o-modelo-e-os-resultados).
 
 ## Arquivos
 
